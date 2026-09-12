@@ -1,0 +1,212 @@
+.community-admin .metric-card,
+.community-dashboard .metric-card {
+  border: 1px solid #dee2e6;
+  border-left: 4px solid #17a2b8;
+  border-radius: 0.25rem;
+  background: #fff;
+  padding: 1rem 1.1rem;
+  min-height: 108px;
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.06);
+}
+
+.community-admin .metric-label,
+.community-dashboard .metric-label {
+  color: #6c757d;
+  font-size: 0.9rem;
+  margin-bottom: 0.35rem;
+}
+
+.community-admin .metric-value,
+.community-dashboard .metric-value {
+  color: #212529;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.community-admin .metric-hint,
+.community-dashboard .metric-hint {
+  color: #6c757d;
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+}
+
+.community-dashboard .module-card {
+  border: 1px solid #dee2e6;
+  border-radius: 0.35rem;
+  background: #fff;
+  height: 100%;
+  padding: 1rem;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.community-dashboard .module-card:hover {
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+}
+
+.community-dashboard .module-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.85rem;
+}
+
+.community-dashboard .module-title {
+  color: #212529;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.community-dashboard .module-summary,
+.community-admin .panel-note {
+  color: #6c757d;
+  line-height: 1.6;
+}
+
+.community-dashboard .module-metrics,
+.community-admin .bullet-list,
+.community-admin .compact-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.community-dashboard .module-metrics li,
+.community-admin .bullet-list li,
+.community-admin .compact-list li {
+  border-bottom: 1px solid #f1f3f5;
+  padding: 0.55rem 0;
+}
+
+.community-dashboard .module-metrics li:last-child,
+.community-admin .bullet-list li:last-child,
+.community-admin .compact-list li:last-child {
+  border-bottom: 0;
+}
+
+.community-admin .table td,
+.community-admin .table th,
+.community-dashboard .table td,
+.community-dashboard .table th {
+  vertical-align: middle;
+}
+
+.community-admin .table-actions .btn {
+  margin-right: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+
+.community-admin .filter-card .form-group {
+  margin-bottom: 1rem;
+}
+
+.community-admin .section-tag {
+  display: inline-block;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #e9f7fb;
+  color: #117a8b;
+  margin-right: 0.4rem;
+  margin-bottom: 0.45rem;
+}
+
+.community-admin .attachment-tag {
+  display: inline-block;
+  background: #f4f6f9;
+  border: 1px solid #dee2e6;
+  border-radius: 999px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.78rem;
+  margin-right: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.community-admin .status-note {
+  padding: 0.85rem 1rem;
+  border-radius: 0.25rem;
+  background: #f4f6f9;
+  border-left: 4px solid #17a2b8;
+}
+
+.community-admin .mini-kpi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #e9ecef;
+  border-radius: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.community-admin .mini-kpi:last-child {
+  margin-bottom: 0;
+}
+
+.community-admin .mini-kpi strong {
+  font-size: 1.15rem;
+}
+
+.community-admin .card-header .card-tools .btn {
+  margin-left: 0.4rem;
+}
+
+.community-admin .crud-design-panel .crud-mode-note {
+  background: #f4f6f9;
+  border-left: 4px solid #343a40;
+  border-radius: 0.25rem;
+  color: #495057;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+  padding: 0.7rem 0.85rem;
+}
+
+.community-admin .crud-design-panel .crud-view-block,
+.community-admin .crud-design-panel .crud-delete-block {
+  border: 1px dashed #ced4da;
+  border-radius: 0.25rem;
+  padding: 0.9rem;
+}
+
+.community-admin .crud-design-panel .crud-view-item {
+  background: #fff;
+  border: 1px solid #edf0f2;
+  border-radius: 0.25rem;
+  height: 100%;
+  padding: 0.65rem 0.75rem;
+}
+
+.community-admin .crud-design-panel .crud-view-label {
+  color: #6c757d;
+  font-size: 0.8rem;
+  margin-bottom: 0.2rem;
+}
+
+.community-admin .crud-design-panel .crud-view-value {
+  color: #212529;
+  font-size: 0.95rem;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.community-admin .crud-design-panel .crud-delete-preview {
+  background: #fff5f5;
+  border: 1px solid #f5c6cb;
+  border-radius: 0.25rem;
+  color: #842029;
+  font-weight: 600;
+  padding: 0.7rem 0.85rem;
+}
+
+@media (max-width: 991.98px) {
+  .community-admin .table-responsive,
+  .community-dashboard .table-responsive {
+    overflow-x: auto;
+  }
+}
