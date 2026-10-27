@@ -25,6 +25,12 @@ export default [
     ],
   },
   {
+    group: '組織管理',
+    items: [
+      { label: '廠商', route: '/vendors', icon: 'fas fa-handshake', permission: 'vendor:view' },
+    ],
+  },
+  {
     group: '系統',
     items: [
       { label: '帳號與權限', route: '/system/accounts', icon: 'fas fa-user-shield', permission: 'account:view' },

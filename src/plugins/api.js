@@ -185,11 +185,16 @@ export default {
   },
 
   // Downloads an export (format=xlsx). The API returns JSON instead of a file when it fails.
-  async download(url, params) {
+  download(url, params) {
+    return this.downloadFile(url, Object.assign({}, params, { format: 'xlsx' }));
+  },
+
+  // Downloads any file the API serves as an attachment (e.g. an import template).
+  async downloadFile(url, params) {
     showLoading();
     try {
       const res = await client.get(url, {
-        params: Object.assign({}, params, { format: 'xlsx' }),
+        params,
         responseType: 'blob',
       });
       const contentType = String(res.headers['content-type'] || '');
@@ -456,6 +461,110 @@ export default {
   },
   getPushDeliveries(id, params) {
     return this.get(`${ADMIN}/push-messages/${id}/deliveries`, params);
+  },
+
+  // ====== Assets and vendors (stage B-1, spec 08) ======
+  getAssetCategories() {
+    return this.get(`${ADMIN}/asset-categories`);
+  },
+  createAssetCategory(data) {
+    return this.post(`${ADMIN}/asset-categories`, data);
+  },
+  updateAssetCategory(id, data) {
+    return this.patch(`${ADMIN}/asset-categories/${id}`, data);
+  },
+  getAssetAreas() {
+    return this.get(`${ADMIN}/asset-areas`);
+  },
+  createAssetArea(data) {
+    return this.post(`${ADMIN}/asset-areas`, data);
+  },
+  updateAssetArea(id, data) {
+    return this.patch(`${ADMIN}/asset-areas/${id}`, data);
+  },
+
+  // params: keyword, status, serviceCategory, page, pageSize
+  getVendors(params) {
+    return this.get(`${ADMIN}/vendors`, params);
+  },
+  exportVendors(params) {
+    return this.download(`${ADMIN}/vendors`, params);
+  },
+  getVendorOptions() {
+    return this.get(`${ADMIN}/vendors/options`);
+  },
+  getVendor(uid) {
+    return this.get(`${ADMIN}/vendors/${uid}`);
+  },
+  createVendor(data) {
+    return this.post(`${ADMIN}/vendors`, data);
+  },
+  updateVendor(uid, data) {
+    return this.patch(`${ADMIN}/vendors/${uid}`, data);
+  },
+
+  // params: keyword, categoryId, areaId, vendorUid, status ("in_use,idle"), kind, isLoanable, page, pageSize
+  getAssets(params) {
+    return this.get(`${ADMIN}/assets`, params);
+  },
+  exportAssets(params) {
+    return this.download(`${ADMIN}/assets`, params);
+  },
+  // Same filters as getAssets except status.
+  getAssetStatusCounts(params) {
+    return this.get(`${ADMIN}/assets/status-counts`, params);
+  },
+  getAsset(uid) {
+    return this.get(`${ADMIN}/assets/${uid}`);
+  },
+  createAsset(data) {
+    return this.post(`${ADMIN}/assets`, data);
+  },
+  // status and areaId can't change here; use addAssetChange.
+  updateAsset(uid, data) {
+    return this.patch(`${ADMIN}/assets/${uid}`, data);
+  },
+  deleteAsset(uid) {
+    return this.delete(`${ADMIN}/assets/${uid}`);
+  },
+  // One photo -> [{ fileKey, fileName, url, size }]
+  uploadAssetPhoto(file) {
+    const formData = new FormData();
+    formData.append('files', file);
+    return this.post(`${ADMIN}/assets/files`, formData);
+  },
+  // data: { type, cost?, reason?, toStatus?, toAreaId? } -> asset detail
+  addAssetChange(uid, data) {
+    return this.post(`${ADMIN}/assets/${uid}/changes`, data);
+  },
+  downloadAssetImportTemplate() {
+    return this.downloadFile(`${ADMIN}/assets/import-template`);
+  },
+  // Both send the same xlsx; commit checks it again and writes only when every row is valid.
+  validateAssetImport(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.post(`${ADMIN}/assets/import/validate`, formData);
+  },
+  commitAssetImport(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.post(`${ADMIN}/assets/import/commit`, formData);
+  },
+
+  // params: status (active | overdue | returned), assetUid, householdUid, keyword, from, to, page, pageSize
+  getAssetLoans(params) {
+    return this.get(`${ADMIN}/asset-loans`, params);
+  },
+  exportAssetLoans(params) {
+    return this.download(`${ADMIN}/asset-loans`, params);
+  },
+  createAssetLoan(data) {
+    return this.post(`${ADMIN}/asset-loans`, data);
+  },
+  // data: { returnCondition: good | damaged | missing, returnNote }
+  returnAssetLoan(id, data) {
+    return this.post(`${ADMIN}/asset-loans/${id}/return`, data);
   },
 
   // ====== Uploads ======

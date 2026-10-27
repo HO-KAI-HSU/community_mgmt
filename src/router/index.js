@@ -50,6 +50,18 @@ const routes = [
         meta: { permission: 'asset:view' }
       },
       {
+        path: 'community/assets/:uid',
+        name: 'AssetDetail',
+        component: () => import('../views/AssetDetail.vue'),
+        meta: { permission: 'asset:view' }
+      },
+      {
+        path: 'vendors',
+        name: 'Vendors',
+        component: () => import('../views/Vendors.vue'),
+        meta: { permission: 'vendor:view' }
+      },
+      {
         path: 'community/points',
         name: 'CommunityPointManagement',
         component: () => import('../views/CommunityPointManagement.vue'),
