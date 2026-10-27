@@ -301,6 +301,52 @@ export default {
     return this.post(`${ADMIN}/auth/password`, { currentPassword, newPassword });
   },
 
+  // ====== Back-office accounts (stage A, section 4) ======
+  // params: keyword, staffRoleId, status, inactiveOnly, page, pageSize
+  getStaffAccounts(params) {
+    return this.get(`${ADMIN}/staff-accounts`, params);
+  },
+  exportStaffAccounts(params) {
+    return this.download(`${ADMIN}/staff-accounts`, params);
+  },
+  getStaffAccountCandidates(keyword) {
+    return this.get(`${ADMIN}/staff-accounts/candidates`, { keyword });
+  },
+  createStaffAccount(userUid, staffRoleId) {
+    return this.post(`${ADMIN}/staff-accounts`, { userUid, staffRoleId });
+  },
+  // data: { staffRoleId?, staffStatus? }
+  updateStaffAccount(userUid, data) {
+    return this.patch(`${ADMIN}/staff-accounts/${userUid}`, data);
+  },
+  deleteStaffAccount(userUid) {
+    return this.delete(`${ADMIN}/staff-accounts/${userUid}`);
+  },
+  revokeStaffSessions(userUid) {
+    return this.post(`${ADMIN}/staff-accounts/${userUid}/revoke-sessions`);
+  },
+
+  // ====== Roles and permissions (section 5) ======
+  getPermissionModules() {
+    return this.get(`${ADMIN}/permission-modules`);
+  },
+  getStaffRoles() {
+    return this.get(`${ADMIN}/staff-roles`);
+  },
+  createStaffRole(name) {
+    return this.post(`${ADMIN}/staff-roles`, { name });
+  },
+  renameStaffRole(id, name) {
+    return this.patch(`${ADMIN}/staff-roles/${id}`, { name });
+  },
+  deleteStaffRole(id) {
+    return this.delete(`${ADMIN}/staff-roles/${id}`);
+  },
+  // permissions: [{ module, view, edit, export }]
+  setStaffRolePermissions(id, permissions) {
+    return this.put(`${ADMIN}/staff-roles/${id}/permissions`, { permissions });
+  },
+
   // ====== Uploads ======
   uploadFiles(url, formData) {
     return this.post(url, formData);

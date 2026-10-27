@@ -46,6 +46,7 @@
             </div>
           </div>
 
+          <div v-if="infoMessage && !errorMessage" class="alert alert-info py-2" role="status">{{ infoMessage }}</div>
           <div v-if="errorMessage" class="alert alert-danger py-2" role="alert">{{ errorMessage }}</div>
 
           <button type="submit" class="btn btn-primary btn-block" :disabled="submitting">
@@ -73,6 +74,7 @@ export default {
       showPassword: false,
       submitting: false,
       errorMessage: this.$route.query.reason === "expired" ? "登入已逾時，請重新登入" : "",
+      infoMessage: this.$route.query.reason === "password" ? "密碼已變更，請用新密碼重新登入" : "",
     };
   },
   mounted() {

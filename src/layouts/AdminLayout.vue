@@ -19,6 +19,9 @@
             {{ userLabel }}
           </a>
           <div class="dropdown-menu dropdown-menu-right">
+            <a v-if="!auth.state.preview" class="dropdown-item" href="#" @click.prevent="passwordOpen = true">
+              <i class="fas fa-key mr-2"></i>變更密碼
+            </a>
             <a v-if="!auth.state.preview" class="dropdown-item" href="#" @click.prevent="confirmLogout">
               <i class="fas fa-sign-out-alt mr-2"></i>登出
             </a>
@@ -57,6 +60,7 @@
     </div>
 
     <idle-logout-modal v-if="!auth.state.preview" @logout="logoutNow" />
+    <change-password-modal :show="passwordOpen" @close="passwordOpen = false" @changed="afterPasswordChanged" />
   </div>
 </template>
 
@@ -64,12 +68,13 @@
 import auth from "../stores/auth";
 import menu from "../config/menu";
 import IdleLogoutModal from "../components/IdleLogoutModal.vue";
+import ChangePasswordModal from "../components/ChangePasswordModal.vue";
 
 export default {
   name: "AdminLayout",
-  components: { IdleLogoutModal },
+  components: { IdleLogoutModal, ChangePasswordModal },
   data() {
-    return { auth };
+    return { auth, passwordOpen: false };
   },
   computed: {
     user() {
@@ -94,6 +99,10 @@ export default {
   methods: {
     confirmLogout() {
       confirm("請問是否要登出？", () => this.logoutNow());
+    },
+    afterPasswordChanged() {
+      this.passwordOpen = false;
+      this.$router.replace({ name: "Login", query: { reason: "password" } });
     },
     async logoutNow() {
       await auth.logout();

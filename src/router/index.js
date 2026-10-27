@@ -56,6 +56,12 @@ const routes = [
         meta: { permission: 'point:view' }
       },
       {
+        path: 'system/accounts',
+        name: 'AccountManagement',
+        component: () => import('../views/AccountManagement.vue'),
+        meta: { permission: 'account:view' }
+      },
+      {
         path: 'forbidden',
         name: 'Forbidden',
         component: () => import('../views/Forbidden.vue')

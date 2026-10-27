@@ -87,6 +87,21 @@ const auth = {
     return res.data.user;
   },
 
+  // Re-reads auth/me, e.g. after changing your own role or your role's permissions.
+  async reloadMe() {
+    if (state.preview || !session.hasSession()) {
+      return;
+    }
+    const res = await api.getMe();
+    setUser(res.data);
+  },
+
+  async changePassword(currentPassword, newPassword) {
+    await api.changePassword(currentPassword, newPassword);
+    // The backend ends every session of this account, including this one.
+    resetLocal();
+  },
+
   async logout() {
     const refreshToken = session.getRefreshToken();
     if (refreshToken) {

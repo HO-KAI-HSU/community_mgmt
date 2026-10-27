@@ -21,4 +21,10 @@ export default [
       { label: '點數', route: '/community/points', icon: 'fas fa-coins', permission: 'point:view' },
     ],
   },
+  {
+    group: '系統',
+    items: [
+      { label: '帳號與權限', route: '/system/accounts', icon: 'fas fa-user-shield', permission: 'account:view' },
+    ],
+  },
 ];
