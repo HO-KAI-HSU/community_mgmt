@@ -227,7 +227,7 @@ test.describe('existing pages, new backend mode', () => {
         ], { page: 1, pageSize: 100, total: 130 }));
       }
       if (kind === 'statistic') {
-        return route.fulfill(ok([{ generatedAt: '2026-10-28T02:00:00Z', patrolPersonName: '陳保全', patrolLineName: 'B 棟外圍', expectedCount: 5, checkedCount: 5, status: 'completed' }], { page: 1, pageSize: 100, total: 1 }));
+        return route.fulfill(ok([{ generatedAt: '2026-10-28T10:00:00+08:00', patrolPersonName: '陳保全', patrolLineName: 'B 棟外圍', expectedCount: 5, checkedCount: 5, status: 'completed' }], { page: 1, pageSize: 100, total: 1 }));
       }
       return route.fulfill(ok([], { page: 1, pageSize: 1000, total: 0 }));
     });

@@ -16,6 +16,9 @@ const { parseContentDispositionFilename } = require('../src/utils/download');
 assert.strictEqual(formatTaipeiDateTime('2026-10-27T02:30:00Z'), '2026-10-27 10:30');
 assert.strictEqual(formatTaipeiDateTime('2026-10-27T18:05:00Z'), '2026-10-28 02:05');
 assert.strictEqual(formatTaipeiDateTime('2026-10-27T02:30:00+00:00'), '2026-10-27 10:30');
+// Taiwan time with an offset (patrol task/statistic times) keeps its clock time
+assert.strictEqual(formatTaipeiDateTime('2026-10-28T10:00:00+08:00'), '2026-10-28 10:00');
+assert.strictEqual(formatTaipeiDateTime('2026-10-28T00:30:00+08:00'), '2026-10-28 00:30');
 // Legacy strings without a zone are read as UTC
 assert.strictEqual(formatTaipeiDateTime('2026-10-27T02:30:00'), '2026-10-27 10:30');
 assert.strictEqual(formatTaipeiDateTime('2026-10-27 02:30:00'), '2026-10-27 10:30');
