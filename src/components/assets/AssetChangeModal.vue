@@ -16,8 +16,7 @@
       <div v-if="rule.toStatus" class="form-group">
         <label for="ac-status">之後的狀態</label>
         <select id="ac-status" v-model="form.toStatus" class="form-control">
-          <option value="in_use">使用中</option>
-          <option value="in_stock">在庫</option>
+          <option v-for="option in toStatusOptions" :key="option" :value="option">{{ statusLabels[option] }}</option>
         </select>
       </div>
       <div v-if="rule.cost" class="form-group">
@@ -65,11 +64,16 @@ export default {
     areas() {
       return lookups.state.areas.filter((a) => a.isActive);
     },
+    // The API rejects changing to the status the asset already has.
+    toStatusOptions() {
+      const current = this.asset ? this.asset.status : "";
+      return ["in_use", "in_stock"].filter((status) => status !== current);
+    },
   },
   watch: {
     show(value) {
       if (value) {
-        this.form = { cost: "", reason: "", toStatus: "in_use", toAreaId: "" };
+        this.form = { cost: "", reason: "", toStatus: this.toStatusOptions[0] || "in_use", toAreaId: "" };
         this.errors = {};
         this.errorMessage = "";
       }
