@@ -146,13 +146,15 @@ export default {
       const mod = this.modules.find((m) => m.module === code);
       return mod ? mod.name : code || "—";
     },
-    // { field: [before, after] } -> rows; anything else -> null (shown as JSON).
+    // { field: [before, after] } with plain values -> rows; anything else -> null (shown as JSON),
+    // e.g. staff_role.set_permissions { before:[{…}], after:[{…}] } or exports { filter, count, file }.
     changeRows(detail) {
       if (!detail || typeof detail !== "object" || Array.isArray(detail)) {
         return null;
       }
+      const isPlain = (value) => value === null || typeof value !== "object";
       const keys = Object.keys(detail);
-      if (!keys.length || !keys.every((key) => Array.isArray(detail[key]) && detail[key].length === 2)) {
+      if (!keys.length || !keys.every((key) => Array.isArray(detail[key]) && detail[key].length === 2 && detail[key].every(isPlain))) {
         return null;
       }
       return keys.map((key) => ({ field: key, before: display(detail[key][0]), after: display(detail[key][1]) }));

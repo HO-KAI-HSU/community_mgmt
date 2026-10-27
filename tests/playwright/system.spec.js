@@ -67,7 +67,15 @@ test.describe('system pages', () => {
           id: 1202, createdAt: '2026-10-27T00:01:00Z', user: null, channel: 'worker', module: 'patrol',
           action: 'patrol_task.generate', actionName: '產生每日任務', targetType: null, targetId: null, ip: null, detail: { count: 12 },
         },
-      ], { page: 1, pageSize: 20, total: 2 }));
+        {
+          id: 1201, createdAt: '2026-10-26T23:00:00Z', user: { userUid: 'u-admin', displayName: '王小明' }, channel: 'web', module: 'account',
+          action: 'staff_role.set_permissions', actionName: '設定角色權限', targetType: 'staff_role', targetId: '3', ip: '192.168.0.10',
+          detail: {
+            before: [{ module: 'rule', view: true }, { module: 'audit', view: true }],
+            after: [{ module: 'rule', view: true }, { module: 'audit', view: false }],
+          },
+        },
+      ], { page: 1, pageSize: 20, total: 3 }));
     });
     await loginAs(page, userWith(['audit:view', 'audit:export']), '/system/audit');
 
@@ -82,6 +90,11 @@ test.describe('system pages', () => {
     await page.getByRole('cell', { name: /變更後台帳號/ }).click();
     const changeTable = page.locator('.change-table');
     await expect(changeTable.locator('tbody tr')).toHaveText(['staffRoleId32']);
+
+    // before/after lists of objects are shown as JSON, not as a change table
+    await page.getByRole('cell', { name: /設定角色權限/ }).click();
+    await expect(page.locator('.change-table')).toHaveCount(0);
+    await expect(page.locator('.detail-row pre')).toContainText('"module": "audit"');
 
     await page.getByRole('link', { name: '王小明' }).first().click();
     await expect.poll(() => queries[queries.length - 1].userUid).toBe('u-admin');
