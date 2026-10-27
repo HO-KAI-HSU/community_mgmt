@@ -50,6 +50,17 @@ function formatTaipeiDateTime(value, fallback = '') {
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
 }
 
+// Same as formatTaipeiDateTime but with seconds: "2026-10-27 10:30:05".
+function formatTaipeiDateTimeSeconds(value, fallback = '') {
+  const date = parseApiDateTime(value);
+  if (!date) {
+    return fallback;
+  }
+  const p = toTaipeiParts(date);
+  const shifted = new Date(date.getTime() + TAIPEI_OFFSET_MS);
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${pad(shifted.getUTCSeconds())}`;
+}
+
 // UTC timestamp -> Taiwan date "yyyy-MM-dd"; a date-only string is returned unchanged.
 function formatTaipeiDate(value, fallback = '') {
   if (typeof value === 'string' && DATE_ONLY.test(value.trim())) {
@@ -94,11 +105,34 @@ function todayTaipeiDate(now = new Date()) {
   return `${p.year}-${p.month}-${p.day}`;
 }
 
+// "2026-10-27" + days -> "yyyy-MM-dd" (calendar arithmetic, no time zone involved).
+function shiftDate(dateText, days) {
+  const match = String(dateText || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) {
+    return '';
+  }
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + days));
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+}
+
+// Inclusive number of days between two "yyyy-MM-dd" dates (to - from + 1).
+function daysBetweenInclusive(fromText, toText) {
+  const from = Date.parse(`${fromText}T00:00:00Z`);
+  const to = Date.parse(`${toText}T00:00:00Z`);
+  if (isNaN(from) || isNaN(to)) {
+    return NaN;
+  }
+  return Math.round((to - from) / 86400000) + 1;
+}
+
 module.exports = {
   parseApiDateTime,
   formatTaipeiDateTime,
+  formatTaipeiDateTimeSeconds,
   formatTaipeiDate,
   toTaipeiInputValue,
   taipeiInputToUtcIso,
   todayTaipeiDate,
+  shiftDate,
+  daysBetweenInclusive,
 };

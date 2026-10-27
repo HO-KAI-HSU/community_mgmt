@@ -347,6 +347,43 @@ export default {
     return this.put(`${ADMIN}/staff-roles/${id}/permissions`, { permissions });
   },
 
+  // ====== Audit and API access logs (section 6) ======
+  // params: from, to (yyyy-MM-dd), module, channel, userUid, keyword, page, pageSize
+  getAuditLogs(params) {
+    return this.get(`${ADMIN}/audit-logs`, params);
+  },
+  exportAuditLogs(params) {
+    return this.download(`${ADMIN}/audit-logs`, params);
+  },
+  // params: from, to, userUid, method ("GET,POST"), module, status, keyword, traceId, page, pageSize
+  getApiAccessLogs(params) {
+    return this.get(`${ADMIN}/api-access-logs`, params);
+  },
+  getApiAccessLog(id) {
+    return this.get(`${ADMIN}/api-access-logs/${id}`);
+  },
+  exportApiAccessLogs(params) {
+    return this.download(`${ADMIN}/api-access-logs`, params);
+  },
+
+  // ====== Settings, lookups, dashboard (sections 7–9) ======
+  getSettings() {
+    return this.get(`${ADMIN}/settings`);
+  },
+  // All five fields every time (PUT replaces the whole set).
+  updateSettings(settings) {
+    return this.put(`${ADMIN}/settings`, settings);
+  },
+  getBuildings() {
+    return this.get(`${ADMIN}/buildings`);
+  },
+  getHouseholdOptions(params) {
+    return this.get(`${ADMIN}/households/options`, params);
+  },
+  getDashboardSummary() {
+    return this.get(`${ADMIN}/dashboard/summary`);
+  },
+
   // ====== Uploads ======
   uploadFiles(url, formData) {
     return this.post(url, formData);

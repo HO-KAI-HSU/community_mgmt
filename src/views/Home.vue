@@ -8,7 +8,8 @@
 
     <section class="content">
       <div class="container-fluid">
-        <div class="row">
+        <dashboard-summary v-if="!$auth.state.preview" />
+        <div v-else class="row">
           <div
             v-for="stat in dashboardStats"
             :key="stat.label"
@@ -135,6 +136,7 @@
 
 <script>
 import AdminPageHeader from "../components/AdminPageHeader.vue";
+import DashboardSummary from "../components/DashboardSummary.vue";
 import {
   communityModules,
   dashboardEntities,
@@ -147,6 +149,7 @@ export default {
   name: "Home",
   components: {
     AdminPageHeader,
+    DashboardSummary,
   },
   data() {
     return {

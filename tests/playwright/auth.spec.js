@@ -26,6 +26,14 @@ function fail(status, code, message, details = []) {
   };
 }
 
+// Anything not mocked by a test gets an empty success, so tests never reach a real backend.
+// Registered first: routes added later take priority.
+async function mockEverythingElse(page) {
+  await page.route('http://localhost:5168/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, message: '', data: [], meta: { page: 1, pageSize: 20, total: 0 } }) })
+  );
+}
+
 // Serve public/config.js with login turned on (previewAuth: false).
 async function useRealLogin(page) {
   await page.route('**/config.js', (route) =>
@@ -51,6 +59,7 @@ async function login(page, account = 'lee88', password = 'secret123') {
 
 test.describe('admin login and permissions', () => {
   test.beforeEach(async ({ page }) => {
+    await mockEverythingElse(page);
     await useRealLogin(page);
     await mockEmptyLists(page);
   });
@@ -160,6 +169,7 @@ test.describe('admin login and permissions', () => {
 
     // Like "Duplicate tab": same sessionStorage, but a new window (window.name not ours).
     const copy = await context.newPage();
+    await mockEverythingElse(copy);
     await useRealLogin(copy);
     let meCalls = 0;
     await copy.route(`${API}/auth/me`, (route) => {

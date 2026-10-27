@@ -42,6 +42,10 @@ Array.prototype.groupBy = function (callback) {
 
 // Session can't be used any more (refresh failed, token revoked, tab copied): back to login.
 function goToLogin() {
+  // Preview mode has no session to end; pages that need login just show the API error.
+  if (auth.state.preview) {
+    return;
+  }
   auth.clearLocal();
   const current = router.currentRoute.value;
   if (current.name === "Login") {

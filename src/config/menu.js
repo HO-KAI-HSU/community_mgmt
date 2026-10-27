@@ -25,6 +25,8 @@ export default [
     group: '系統',
     items: [
       { label: '帳號與權限', route: '/system/accounts', icon: 'fas fa-user-shield', permission: 'account:view' },
+      { label: '稽核紀錄', route: '/system/audit', icon: 'fas fa-clipboard-list', permission: 'audit:view' },
+      { label: '系統設定', route: '/system/settings', icon: 'fas fa-cog', permission: 'account:view' },
     ],
   },
 ];

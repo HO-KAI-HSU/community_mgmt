@@ -62,6 +62,18 @@ const routes = [
         meta: { permission: 'account:view' }
       },
       {
+        path: 'system/audit',
+        name: 'AuditLogs',
+        component: () => import('../views/AuditLogs.vue'),
+        meta: { permission: 'audit:view' }
+      },
+      {
+        path: 'system/settings',
+        name: 'SystemSettings',
+        component: () => import('../views/SystemSettings.vue'),
+        meta: { permission: 'account:view' }
+      },
+      {
         path: 'forbidden',
         name: 'Forbidden',
         component: () => import('../views/Forbidden.vue')

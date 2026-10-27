@@ -6,6 +6,9 @@ const {
   toTaipeiInputValue,
   taipeiInputToUtcIso,
   todayTaipeiDate,
+  formatTaipeiDateTimeSeconds,
+  shiftDate,
+  daysBetweenInclusive,
 } = require('../src/utils/datetime');
 const { parseContentDispositionFilename } = require('../src/utils/download');
 
@@ -38,6 +41,17 @@ assert.strictEqual(taipeiInputToUtcIso('bad'), null);
 // Today in Taiwan crosses midnight before UTC does
 assert.strictEqual(todayTaipeiDate(new Date('2026-10-27T16:30:00Z')), '2026-10-28');
 assert.strictEqual(todayTaipeiDate(new Date('2026-10-27T15:59:00Z')), '2026-10-27');
+
+// Seconds, date arithmetic
+assert.strictEqual(formatTaipeiDateTimeSeconds('2026-10-27T02:12:00.123Z'), '2026-10-27 10:12:00');
+assert.strictEqual(formatTaipeiDateTimeSeconds('2026-10-27T15:59:59Z'), '2026-10-27 23:59:59');
+assert.strictEqual(shiftDate('2026-10-27', -6), '2026-10-21');
+assert.strictEqual(shiftDate('2026-03-01', -1), '2026-02-28');
+assert.strictEqual(shiftDate('2026-12-31', 1), '2027-01-01');
+assert.strictEqual(shiftDate('bad', 1), '');
+assert.strictEqual(daysBetweenInclusive('2026-10-27', '2026-10-27'), 1);
+assert.strictEqual(daysBetweenInclusive('2026-10-01', '2026-10-31'), 31);
+assert.strictEqual(daysBetweenInclusive('2026-10-02', '2026-10-01'), 0);
 
 // Content-Disposition
 assert.strictEqual(

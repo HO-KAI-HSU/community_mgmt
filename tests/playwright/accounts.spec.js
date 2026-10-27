@@ -50,6 +50,14 @@ function fail(status, code, message, details = []) {
   return { status, contentType: 'application/json', body: JSON.stringify({ success: false, error: { code, message, details, traceId: 't-1' } }) };
 }
 
+// Anything not mocked by a test gets an empty success, so tests never reach a real backend.
+// Registered first: routes added later take priority.
+async function mockEverythingElse(page) {
+  await page.route('http://localhost:5168/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, message: '', data: [], meta: { page: 1, pageSize: 20, total: 0 } }) })
+  );
+}
+
 async function setup(page) {
   await page.route('**/config.js', (route) =>
     route.fulfill({ status: 200, contentType: 'application/javascript', body: 'var config = { "host": "http://localhost:5168", "previewAuth": false };' })
@@ -67,6 +75,10 @@ async function setup(page) {
 }
 
 test.describe('accounts and roles', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockEverythingElse(page);
+  });
+
   test('lists accounts with filters, Taiwan time and paging', async ({ page }) => {
     const queries = [];
     await page.route(/\/api\/v1\/admin\/staff-accounts\?/, (route) => {

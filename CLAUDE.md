@@ -22,7 +22,7 @@ pwsh tests/logistics-api-scenarios.ps1                       # curl-based scenar
 
 There is no linter configured.
 
-Port/HTTPS caveats: `package.json` serves with `--https --port 8081`, while `vue.config.js` sets `https: false` (CLI flags win). Playwright uses `baseURL: https://localhost:8081` and the Chrome channel. `auth.spec.js` and `upload.spec.js` mock the API with `page.route`; `auth.spec.js` also replaces `config.js` to turn login on. `logistics-ui-real.spec.js` and `logistics-api-scenarios.ps1` still hardcode the old backend `https://localhost:7171`.
+Port/HTTPS caveats: `package.json` serves with `--https --port 8081`, while `vue.config.js` sets `https: false` (CLI flags win). Playwright uses `baseURL: https://localhost:8081` and the Chrome channel. `auth`, `accounts`, `system` and `upload` specs mock the API with `page.route`. The first three replace `config.js` to turn login on, and register a catch-all for `http://localhost:5168/**` in `beforeEach` so no request reaches the real backend. Playwright runs the most recently registered route first, so the catch-all must be registered before a test's own mocks. `logistics-ui-real.spec.js` and `logistics-api-scenarios.ps1` still hardcode the old backend `https://localhost:7171`.
 
 ## Backend configuration
 
