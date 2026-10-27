@@ -26,6 +26,7 @@
               <div class="card-header">
                 <h3 class="card-title">查詢與操作</h3>
                 <div class="card-tools">
+                  <button v-if="$can('rule:view')" type="button" class="btn btn-default btn-sm" @click="ruleTypesOpen = true">管理類型</button>
                   <button v-if="$can('rule:edit')" type="button" class="btn btn-primary btn-sm" @click="openRuleCrud('create')">新增公約</button>
                   <button type="button" class="btn btn-default btn-sm">匯出列表</button>
                 </div>
@@ -212,12 +213,14 @@
         </div>
       </div>
     </section>
+    <rule-types-modal :show="ruleTypesOpen" @close="ruleTypesOpen = false" />
   </div>
 </template>
 
 <script>
 import AdminPageHeader from "../components/AdminPageHeader.vue";
 import CrudDesignPanel from "../components/CrudDesignPanel.vue";
+import RuleTypesModal from "../components/RuleTypesModal.vue";
 
 import {
   ruleFieldHighlights,
@@ -258,9 +261,11 @@ export default {
   components: {
     AdminPageHeader,
     CrudDesignPanel,
+    RuleTypesModal,
   },
   data() {
     return {
+      ruleTypesOpen: false,
       ruleFieldHighlights: [...ruleFieldHighlights],
       ruleItems: [],
       ruleStats: ruleStats.map((item) => ({ ...item })),

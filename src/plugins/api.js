@@ -384,6 +384,80 @@ export default {
     return this.get(`${ADMIN}/dashboard/summary`);
   },
 
+  // ====== Rule types (section 10) ======
+  getRuleTypes() {
+    return this.get(`${ADMIN}/rule-types`);
+  },
+  createRuleType(data) {
+    return this.post(`${ADMIN}/rule-types`, data);
+  },
+  // data: { name?, sort?, isActive? }
+  updateRuleType(id, data) {
+    return this.patch(`${ADMIN}/rule-types/${id}`, data);
+  },
+
+  // ====== Announcements (section 11) ======
+  // params: type, status, keyword, from, to, page, pageSize
+  getAnnouncements(params) {
+    return this.get(`${ADMIN}/announcements`, params);
+  },
+  exportAnnouncements(params) {
+    return this.download(`${ADMIN}/announcements`, params);
+  },
+  getAnnouncement(uid) {
+    return this.get(`${ADMIN}/announcements/${uid}`);
+  },
+  createAnnouncement(data) {
+    return this.post(`${ADMIN}/announcements`, data);
+  },
+  // Fields left out stay unchanged; send clearEndDate: true to remove the end date.
+  updateAnnouncement(uid, data) {
+    return this.patch(`${ADMIN}/announcements/${uid}`, data);
+  },
+  deleteAnnouncement(uid) {
+    return this.delete(`${ADMIN}/announcements/${uid}`);
+  },
+  publishAnnouncement(uid, push) {
+    return this.post(`${ADMIN}/announcements/${uid}/publish`, { push: !!push });
+  },
+  unpublishAnnouncement(uid) {
+    return this.post(`${ADMIN}/announcements/${uid}/unpublish`);
+  },
+  // kind: "image" | "attachment"; up to 5 files -> [{ fileKey, fileName, url, size }]
+  uploadAnnouncementFiles(kind, files) {
+    const formData = new FormData();
+    formData.append('kind', kind);
+    files.forEach((file) => formData.append('files', file));
+    return this.post(`${ADMIN}/announcements/files`, formData);
+  },
+
+  // ====== Calendar (section 12) ======
+  // params: from, to (required, yyyy-MM-dd), category ("event,meeting")
+  getCalendarEvents(params) {
+    return this.get(`${ADMIN}/calendar`, params);
+  },
+  createCalendarEvent(data) {
+    return this.post(`${ADMIN}/calendar`, data);
+  },
+  updateCalendarEvent(id, data) {
+    return this.patch(`${ADMIN}/calendar/${id}`, data);
+  },
+  deleteCalendarEvent(id) {
+    return this.delete(`${ADMIN}/calendar/${id}`);
+  },
+
+  // ====== Push messages (section 13) ======
+  // data: { targetType, targetValue, title, body }
+  sendPushMessage(data) {
+    return this.post(`${ADMIN}/push-messages`, data);
+  },
+  getPushMessages(params) {
+    return this.get(`${ADMIN}/push-messages`, params);
+  },
+  getPushDeliveries(id, params) {
+    return this.get(`${ADMIN}/push-messages/${id}/deliveries`, params);
+  },
+
   // ====== Uploads ======
   uploadFiles(url, formData) {
     return this.post(url, formData);

@@ -15,6 +15,9 @@ export default [
   {
     group: '效能管理',
     items: [
+      { label: '社區公告', route: '/announcements', icon: 'fas fa-bullhorn', permission: 'announcement:view' },
+      { label: '社區行事曆', route: '/calendar', icon: 'fas fa-calendar-alt', permission: 'calendar:view' },
+      { label: '推播通知', route: '/push-messages', icon: 'fas fa-bell', permission: 'announcement:view' },
       { label: '郵務', route: '/community/logistics', icon: 'fas fa-box', permission: 'logistics:view' },
       { label: '巡邏', route: '/community/patrol', icon: 'fas fa-route', permission: 'patrol:view' },
       { label: '公設與預約', route: '/community/facilities', icon: 'fas fa-dumbbell', permission: 'facility:view' },

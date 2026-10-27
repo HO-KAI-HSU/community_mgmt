@@ -16,13 +16,15 @@ npm run test:e2e            # Playwright tests in tests/playwright (needs the de
 npx playwright test tests/playwright/auth.spec.js            # single spec
 npx playwright test -g "test name"                           # single test by title
 node tests/datetime.test.js                                  # plain-node unit tests (assert, no framework)
+node tests/permission-matrix.test.js
+node tests/announcement-calendar.test.js
 node tests/rule-file-payload.test.js
 pwsh tests/logistics-api-scenarios.ps1                       # curl-based scenarios against the live backend
 ```
 
 There is no linter configured.
 
-Port/HTTPS caveats: `package.json` serves with `--https --port 8081`, while `vue.config.js` sets `https: false` (CLI flags win). Playwright uses `baseURL: https://localhost:8081` and the Chrome channel. `auth`, `accounts`, `system` and `upload` specs mock the API with `page.route`. The first three replace `config.js` to turn login on, and register a catch-all for `http://localhost:5168/**` in `beforeEach` so no request reaches the real backend. Playwright runs the most recently registered route first, so the catch-all must be registered before a test's own mocks. `logistics-ui-real.spec.js` and `logistics-api-scenarios.ps1` still hardcode the old backend `https://localhost:7171`.
+Port/HTTPS caveats: `package.json` serves with `--https --port 8081`, while `vue.config.js` sets `https: false` (CLI flags win). Playwright uses `baseURL: https://localhost:8081` and the Chrome channel. `auth`, `accounts`, `system`, `community` and `upload` specs mock the API with `page.route`. All but `upload` replace `config.js` to turn login on, and register a catch-all for `http://localhost:5168/**` in `beforeEach` so no request reaches the real backend. Playwright runs the most recently registered route first, so the catch-all must be registered before a test's own mocks. `logistics-ui-real.spec.js` and `logistics-api-scenarios.ps1` still hardcode the old backend `https://localhost:7171`.
 
 ## Backend configuration
 
@@ -47,5 +49,8 @@ The backend is a separate repo (`C:/Users/George/source/repos/communitymgmt`, ow
 - **Time**: the API returns UTC; display Taiwan time with `src/utils/datetime.js` (`formatTaipeiDateTime`, `taipeiInputToUtcIso`, …). Date-only fields (`yyyy-MM-dd`) are already Taiwan dates.
 - **Global side effects in `src/main.js`**: patches `Array.prototype.remove` / `groupBy`, wraps `window.alert` / `window.confirm` so they accept a callback (`confirm(msg, cb)`; still the native dialogs), and installs plugins (filter, validate, fileupload, datatable, auth, modal).
 - **Community modules** (`src/views/Community*.vue`) each pair a view with static data from `src/mock/communityAdmin.js` (stat cards, workflow text, options; all data for the assets and points pages). Real CRUD goes through `api` and the shared `CrudDesignPanel` (pass `:can-edit="$can('module:edit')"`). `AdminPagination` is ready for server-side paging (page size 20/50/100).
+- **Announcements** (`views/AnnouncementEdit.vue`) use `components/RichTextEditor.vue` (TipTap 2, limited to the tags the backend keeps). Content `img src` comes from the API as relative `/api/v1/admin/files/...` URLs. `utils/announcement.js` `toEditorHtml` prefixes `config.host` for display, and `toApiHtml` strips it before saving. PATCH leaves out fields that don't change; send `clearEndDate: true` to remove the end date.
+- **Calendar** (`views/CommunityCalendar.vue`): Monday-first month grid from `utils/calendar.js`. All-day events use `startDate`/`endDate` (Taiwan dates); timed events use `startAt`/`endAt` (UTC). Non-`manual` events are read-only.
+- **Push messages** really notify residents' APP. When testing against the live backend, send only to a single household or a test building, never `all`.
 - **Pure helpers** live in `src/utils/` as CommonJS (`module.exports`) so plain-node tests can `require` them. Put testable logic there.
 - AdminLTE CSS exists in both `public/css` and `src/assets/css`; project-specific styles are `src/assets/css/backend.css` and `community-admin.css`.

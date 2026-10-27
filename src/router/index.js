@@ -56,6 +56,36 @@ const routes = [
         meta: { permission: 'point:view' }
       },
       {
+        path: 'announcements',
+        name: 'Announcements',
+        component: () => import('../views/Announcements.vue'),
+        meta: { permission: 'announcement:view' }
+      },
+      {
+        path: 'announcements/new',
+        name: 'AnnouncementCreate',
+        component: () => import('../views/AnnouncementEdit.vue'),
+        meta: { permission: 'announcement:edit' }
+      },
+      {
+        path: 'announcements/:uid',
+        name: 'AnnouncementEdit',
+        component: () => import('../views/AnnouncementEdit.vue'),
+        meta: { permission: 'announcement:view' }
+      },
+      {
+        path: 'calendar',
+        name: 'CommunityCalendar',
+        component: () => import('../views/CommunityCalendar.vue'),
+        meta: { permission: 'calendar:view' }
+      },
+      {
+        path: 'push-messages',
+        name: 'PushMessages',
+        component: () => import('../views/PushMessages.vue'),
+        meta: { permission: 'announcement:view' }
+      },
+      {
         path: 'system/accounts',
         name: 'AccountManagement',
         component: () => import('../views/AccountManagement.vue'),
