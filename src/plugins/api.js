@@ -1,595 +1,463 @@
 /* eslint-disable no-undef */
-import $ from 'jquery';
+// API layer for the admin back office (http://<config.host>/api/v1/...).
+// - Adds "Authorization: Bearer <accessToken>" to every request.
+// - On 401 TOKEN_EXPIRED, refreshes once (one refresh at a time) and retries the request.
+// - On 401 UNAUTHENTICATED or a failed refresh, calls the handler set by setUnauthenticatedHandler.
+// - Reads both error formats: new { success:false, error:{ code, message, details, traceId } }
+//   and legacy { code, message, details }.
+import axios from 'axios';
 import qs from 'qs';
-import user from '../plugins/user'
-import userip from '../plugins/user-ip-info'
+import session from './session';
+import { parseContentDispositionFilename } from '../utils/download';
 
-import $axios from 'axios';
+const ADMIN = '/api/v1/admin';
 
-let token = user.user ? user.user.t : null;
-let _ip = userip.ipInfo ? userip.ipInfo.ip : null;
-var enableBlockUI = true;
+function hostBase() {
+  const host = typeof config !== 'undefined' && config && config.host ? String(config.host) : '';
+  return host.replace(/\/$/, '');
+}
+
+const client = axios.create({
+  paramsSerializer: (params) => qs.stringify(params),
+});
+
+client.interceptors.request.use((requestConfig) => {
+  requestConfig.baseURL = hostBase();
+  const token = session.getAccessToken();
+  if (token && !requestConfig.skipAuth) {
+    requestConfig.headers = requestConfig.headers || {};
+    requestConfig.headers.Authorization = `Bearer ${token}`;
+  }
+  return requestConfig;
+});
+
+let unauthenticatedHandler = null;
+let refreshPromise = null;
+
+function notifyUnauthenticated() {
+  if (typeof unauthenticatedHandler === 'function') {
+    unauthenticatedHandler();
+  }
+}
+
+function refreshTokens() {
+  if (!refreshPromise) {
+    const refreshToken = session.getRefreshToken();
+    refreshPromise = (refreshToken
+      ? client.post(`${ADMIN}/auth/refresh`, { refreshToken }, { skipAuth: true })
+      : Promise.reject(new Error('沒有可用的登入資訊'))
+    )
+      .then((res) => {
+        session.save(res.data.data);
+        return res.data.data.accessToken;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+// Error bodies of blob requests (exports) arrive as Blob; turn JSON ones into objects.
+async function normalizeBlobError(error) {
+  const response = error && error.response;
+  if (response && typeof Blob !== 'undefined' && response.data instanceof Blob) {
+    try {
+      response.data = JSON.parse(await response.data.text());
+    } catch (parseError) {
+      // not JSON; leave as is
+    }
+  }
+}
+
+function readErrorCode(error) {
+  const data = error && error.response && error.response.data;
+  if (!data || typeof data !== 'object') {
+    return '';
+  }
+  if (data.error && typeof data.error === 'object') {
+    return data.error.code || '';
+  }
+  return data.code || '';
+}
+
+client.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    await normalizeBlobError(error);
+    const requestConfig = error.config || {};
+    const status = error.response && error.response.status;
+    if (status === 401 && !requestConfig.skipAuth) {
+      if (readErrorCode(error) === 'TOKEN_EXPIRED' && !requestConfig._retried) {
+        try {
+          await refreshTokens();
+        } catch (refreshError) {
+          notifyUnauthenticated();
+          throw error;
+        }
+        requestConfig._retried = true;
+        return client(requestConfig);
+      }
+      notifyUnauthenticated();
+    }
+    throw error;
+  }
+);
+
+function lowerFirst(text) {
+  return text ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+}
+
+function showLoading() {
+  if (typeof window.blockUI === 'function') {
+    window.blockUI();
+  }
+}
+
+function hideLoading() {
+  if (typeof window.unblockUI === 'function') {
+    window.unblockUI();
+  }
+}
+
+function saveBlob(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export default {
-    setToken(t) {
-        token = t;
-    },
-    setEnableBlockUI(value) {
-        enableBlockUI = value;
-    },
-    setIp() {
-        userip.getIpInfo()
-        .then(ip => {
-            _ip = ip.ip;
-        });
-    },
-    getUrl(url) {
-        return config.host + url;
-    },
-    getBackendUrl(url) {
-        return config.host.replace(/\/$/, '') + url;
-    },
+  client,
 
-    handle(p) {
-        if (enableBlockUI && window.blockUI) {
-            window.blockUI();
+  // Called when the session can't be used any more (go back to the login page).
+  setUnauthenticatedHandler(handler) {
+    unauthenticatedHandler = handler;
+  },
+
+  // Full URL for a path returned by the API, e.g. "/api/v1/admin/files/..." or "/uploads/...".
+  resolveUrl(path) {
+    if (!path) {
+      return '';
+    }
+    if (/^(https?:)?\/\//i.test(path) || path.startsWith('data:') || path.startsWith('blob:')) {
+      return path;
+    }
+    return `${hostBase()}${path.startsWith('/') ? '' : '/'}${path}`;
+  },
+
+  // Resolves with the ApiResponse body when success is true; otherwise throws an Error
+  // carrying the axios response (read it with getErrorMessage / getFieldErrors).
+  async handle(requestPromise) {
+    showLoading();
+    try {
+      const res = await requestPromise;
+      const body = res.data;
+      if (body && body.success) {
+        return body;
+      }
+      const failure = new Error((body && body.message) || '操作失敗');
+      failure.response = res;
+      throw failure;
+    } finally {
+      hideLoading();
+    }
+  },
+
+  get(url, params) {
+    return this.handle(client.get(url, { params }));
+  },
+  post(url, data, options) {
+    return this.handle(client.post(url, data, options));
+  },
+  put(url, data) {
+    return this.handle(client.put(url, data));
+  },
+  patch(url, data) {
+    return this.handle(client.patch(url, data));
+  },
+  delete(url) {
+    return this.handle(client.delete(url));
+  },
+
+  // Downloads an export (format=xlsx). The API returns JSON instead of a file when it fails.
+  async download(url, params) {
+    showLoading();
+    try {
+      const res = await client.get(url, {
+        params: Object.assign({}, params, { format: 'xlsx' }),
+        responseType: 'blob',
+      });
+      const contentType = String(res.headers['content-type'] || '');
+      if (contentType.includes('json')) {
+        const body = JSON.parse(await res.data.text());
+        const failure = new Error('匯出失敗');
+        failure.response = { status: res.status, data: body };
+        throw failure;
+      }
+      const fileName = parseContentDispositionFilename(res.headers['content-disposition']) || 'export.xlsx';
+      saveBlob(res.data, fileName);
+    } finally {
+      hideLoading();
+    }
+  },
+
+  getErrorCode(e) {
+    return readErrorCode(e);
+  },
+
+  // A message that can be shown to the user.
+  getErrorMessage(e) {
+    const response = e && e.response;
+    const data = response && response.data;
+    const status = response && response.status;
+
+    if (data && typeof data === 'object') {
+      if (data.error && typeof data.error === 'object') {
+        const message = data.error.message || '';
+        const traceId = data.error.traceId;
+        if (status >= 500 || data.error.code === 'INTERNAL_ERROR') {
+          return `${message || '伺服器發生錯誤，請稍後再試'}${traceId ? `（追蹤碼：${traceId}）` : ''}`;
         }
-        return p
-            .then((res) => {
-                const data = res.data;
-                console.log(data);
-                if (data.success) {
-                    return data;
-                }
-                if (data.Status == 6) {
-                    window.alert('登入逾時，請重新登入');
-                    user.logout();
-                    window.location.href = "login.html";
-                }
-                throw res;
-            })
-            .catch((err) => {
-                console.log(err);
-                throw err;
-            })
-            .finally(() => {
-                if (typeof window.unblockUI === 'function') {
-                    window.unblockUI();
-                }
-            });
-    },
-
-    downloadFile(fileName, content) {
-        if (window.navigator.msSaveOrOpenBlob) {
-            navigator.msSaveBlob(content, fileName);
-        } else {
-            var aLink = document.createElement('a');
-            var blob = new Blob([content], { type: 'text/csv' });
-            var evt = document.createEvent("HTMLEvents");
-            evt.initEvent("click", false, false);//initEvent 不加后两个参数在FF下会报错, 感谢 Barret Lee 的反馈
-            aLink.download = fileName;
-            aLink.href = URL.createObjectURL(blob);
-            aLink.dispatchEvent(evt); 
-            aLink.id = "alink";
-            aLink.click(); 
+        if (message) {
+          return message;
         }
-    },
-
-
-    async getCsv(endpoint) {
-        const { data } = await $axios.get(this.getUrl(endpoint));
-        return data;
-    },
-    fetchData(url) {
-        return new Promise((resolve, reject) => {
-            url.then(res => {
-                resolve(res);
-            })
-            .catch((err) => {
-                reject(err)
-            })
-        });
-    },
-    get(url, data) {
-        if (!data) {
-            return this.handle($axios.get(this.getUrl(url)));
-        } else {
-            return this.handle($axios.get(this.getUrl(url) + '?' + qs.stringify(data)));
+      }
+      if (typeof data.message === 'string' && data.message) {
+        return data.message;
+      }
+      if (typeof data.title === 'string' && data.title) {
+        return data.title;
+      }
+      if (typeof data.error === 'string' && data.error) {
+        return data.error;
+      }
+      if (Array.isArray(data.errors) && data.errors.length) {
+        return data.errors.join('; ');
+      }
+      if (data.errors && typeof data.errors === 'object') {
+        const messages = Object.values(data.errors).flat().filter(Boolean);
+        if (messages.length) {
+          return messages.join('; ');
         }
-    },
-    post(url, data, config) {
-        return this.handle($axios.post(this.getUrl(url), data, config));
-    },
-    multipartPost(url, data) {
-        url = this.getUrl(url);
-        var fdata = new FormData();
-        for (var key in data) {
-            fdata.append(key, data[key]);
+      }
+    }
+    if (typeof data === 'string' && data) {
+      return data;
+    }
+    if (response && status) {
+      return `伺服器回應錯誤（狀態碼 ${status}）`;
+    }
+    if (e && e.request && !response) {
+      return '無法連線到伺服器，請確認網路或稍後再試';
+    }
+    if (e && e.message) {
+      return e.message;
+    }
+    return '發生未知錯誤，請稍後再試';
+  },
+
+  // Field errors as { fieldName: message }, from error.details[] (or ASP.NET "errors").
+  getFieldErrors(e) {
+    const data = e && e.response && e.response.data;
+    const result = {};
+    if (!data || typeof data !== 'object') {
+      return result;
+    }
+    const details = (data.error && data.error.details) || data.details;
+    if (Array.isArray(details)) {
+      details.forEach((item) => {
+        if (item && item.field && item.message && !result[lowerFirst(item.field)]) {
+          result[lowerFirst(item.field)] = item.message;
         }
-        return $.ajax({
-            type: "POST",
-            url: url,
-            contentType: false,
-            processData: false,
-            data: fdata
-        });
-    },
-    uploadFiles(url, formData) {
-        console.log('uploadFiles', url, formData);
-        url = this.getUrl(url);
-        return this.handle($axios.post(url, formData));
-    },
-    uploadLogisticsImages(files) {
-        const formData = new FormData();
-        files.forEach((file) => formData.append('files', file));
-        return $.ajax({
-            type: "POST",
-            url: config.host.replace(/\/$/, '') + '/api/v1/admin/logistics/images',
-            contentType: false,
-            processData: false,
-            data: formData,
-        })
-            .then((res) => (res && res.data !== undefined ? res.data : res))
-            .catch((err) => {
-                throw new Error(this.getErrorMessage(err));
-            });
-    },
-    put(url, data) {
-        return this.handle($axios.put(this.getUrl(url), data));
-    },
-    patch(url, data) {
-        return this.handle($axios.patch(this.getUrl(url), data));
-    },
-    putStatus(url) {
-        return this.handle($axios.post(this.getUrl(url)));
-    },
-    delete(url) {
-        return this.handle($axios.delete(this.getUrl(url)));
-    },
-    hasToken() {
-        return token != null && token != undefined && token != "";
-    },
-
-    getErrorMessage(e) {
-        if (e && e.response && e.response.data) {
-            const data = e.response.data;
-            if (typeof data === 'string' && data) {
-                return data;
-            }
-            if (data.message) {
-                return data.message;
-            }
-            if (data.title) {
-                return data.title;
-            }
-            if (data.error) {
-                return data.error;
-            }
-            if (Array.isArray(data.errors) && data.errors.length) {
-                return data.errors.join('; ');
-            }
+      });
+    }
+    if (data.errors && typeof data.errors === 'object' && !Array.isArray(data.errors)) {
+      Object.keys(data.errors).forEach((key) => {
+        const messages = [].concat(data.errors[key]).filter(Boolean);
+        if (messages.length && !result[lowerFirst(key)]) {
+          result[lowerFirst(key)] = messages[0];
         }
-        if (e && e.responseText) {
-            const responseText = String(e.responseText).trim();
-            if (responseText) {
-                try {
-                    const parsed = JSON.parse(responseText);
-                    if (typeof parsed === 'string' && parsed) {
-                        return parsed;
-                    }
-                    if (parsed.message) {
-                        return parsed.message;
-                    }
-                    if (parsed.title) {
-                        return parsed.title;
-                    }
-                    if (parsed.error) {
-                        return parsed.error;
-                    }
-                    if (Array.isArray(parsed.errors) && parsed.errors.length) {
-                        return parsed.errors.join('; ');
-                    }
-                } catch (parseError) {
-                    return responseText;
-                }
-            }
-        }
-        if (e && e.response && e.response.status) {
-            return `伺服器回應錯誤（狀態碼 ${e.response.status}）`;
-        }
-        if (e && e.status) {
-            return `伺服器回應錯誤（狀態碼 ${e.status}）`;
-        }
-        if (e && e.message) {
-            return e.message;
-        }
-        return '發生未知錯誤，請稍後再試';
-    },
+      });
+    }
+    return result;
+  },
 
-    getAccounts() {
-        return this.get('/pfantua/public/backend/api/users');
-    },
+  // ====== Login (stage A) ======
+  login(account, password) {
+    return this.post(`${ADMIN}/auth/login`, { account, password }, { skipAuth: true });
+  },
+  logout(refreshToken) {
+    return this.handle(client.post(`${ADMIN}/auth/logout`, { refreshToken }, { skipAuth: true }));
+  },
+  getMe() {
+    return this.get(`${ADMIN}/auth/me`);
+  },
+  changePassword(currentPassword, newPassword) {
+    return this.post(`${ADMIN}/auth/password`, { currentPassword, newPassword });
+  },
 
-    getAccount(id) {
-        return this.get('/pfantua/public/backend/api/user/' + id);
-    },
+  // ====== Uploads ======
+  uploadFiles(url, formData) {
+    return this.post(url, formData);
+  },
+  async uploadLogisticsImages(files) {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('files', file));
+    try {
+      const res = await this.post(`${ADMIN}/logistics/images`, formData);
+      return res && res.data !== undefined ? res.data : res;
+    } catch (err) {
+      throw new Error(this.getErrorMessage(err));
+    }
+  },
 
-    createAccount(data) {
-        return this.post('/pfantua/public/backend/api/user', data);
-    },
+  // ====== Existing community endpoints (legacy mode until A4) ======
 
-    updateAccount(id, data) {
-        return this.put('/pfantua/public/backend/api/user/' + id, data);
-    },
+  // The legacy list endpoints require type/keyword strings; "*" means all.
+  withListFilterDefaults(params) {
+    return Object.assign({ type: '*', keyword: '*' }, params || {});
+  },
 
-    deleteAccount(id) {
-        return this.delete('/pfantua/public/backend/api/user/' + id);
-    },
+  // Rules
+  getRules(params) {
+    return this.get(`${ADMIN}/rules`, this.withListFilterDefaults(params));
+  },
+  getRule(ruleUid) {
+    return this.get(`${ADMIN}/rules/${ruleUid}`);
+  },
+  createRule(data) {
+    return this.post(`${ADMIN}/rules`, data);
+  },
+  updateRule(ruleUid, data) {
+    return this.patch(`${ADMIN}/rules/${ruleUid}`, data);
+  },
+  deleteRule(ruleUid) {
+    return this.delete(`${ADMIN}/rules/${ruleUid}`);
+  },
 
-    getBanners() {
-        return this.get('/pfantua/public/backend/api/banners');
-    },
-    getBanner(id) {
-        return this.get('/pfantua/public/backend/api/banner/' + id);
-    },
-    createBanner(data) {
-        return this.post('/pfantua/public/backend/api/banner', data);
-    },
-    updateBanner(id, data) {
-        return this.put('/pfantua/public/backend/api/banner/' + id, data);
-    },
-    deleteBanner(id) {
-        return this.delete('/pfantua/public/backend/api/banner/' + id);
-    },
-    updateBannerStatus(id, data) {
-        return this.patch('/pfantua/public/backend/api/bannerStatus/' + id, data);
-    },
+  // Facilities
+  getFacilities(params) {
+    return this.get(`${ADMIN}/facilities/list`, this.withListFilterDefaults(params));
+  },
+  getFacility(id) {
+    return this.get(`${ADMIN}/facilities/${id}`);
+  },
+  createFacility(data) {
+    return this.post(`${ADMIN}/facilities`, data);
+  },
+  updateFacility(id, data) {
+    return this.patch(`${ADMIN}/facilities/${id}`, data);
+  },
+  deleteFacility(id) {
+    return this.delete(`${ADMIN}/facilities/${id}`);
+  },
+  getFacilityReservations(params) {
+    return this.get(`${ADMIN}/facilities/reservations/list`, this.withListFilterDefaults(params));
+  },
+  getFacilityReservation(id) {
+    return this.get(`${ADMIN}/facilities/reservations/${id}`);
+  },
+  updateFacilityReservation(id, data) {
+    return this.patch(`${ADMIN}/facilities/reservations/${id}`, data);
+  },
+  deleteFacilityReservation(id) {
+    return this.delete(`${ADMIN}/facilities/reservations/${id}`);
+  },
 
-    getActivityHistories() {
-        return this.get('/pfantua/public/backend/api/activities');
-    },
-    getActivityHistory(id) {
-        return this.get('/pfantua/public/backend/api/activity/' + id);
-    },
-    createActivityHistory(data) {
-        return this.post('/pfantua/public/backend/api/activity', data);
-    },
-    updateActivityHistory(id, data) {
-        return this.put('/pfantua/public/backend/api/activity/' + id, data);
-    },
-    deleteActivityHistory(id) {
-        return this.delete('/pfantua/public/backend/api/activity/' + id);
-    },
-    updateActivityHistoryStatus(id, data) {
-        return this.patch('/pfantua/public/backend/api/activityStatus/' + id, data);
-    },
+  // Patrol
+  getPatrolClasses(params) {
+    return this.get(`${ADMIN}/patrol/class/list`, params);
+  },
+  createPatrolClass(data) {
+    return this.post(`${ADMIN}/patrol/class`, data);
+  },
+  updatePatrolClass(id, data) {
+    return this.patch(`${ADMIN}/patrol/class/${id}`, data);
+  },
+  deletePatrolClass(id) {
+    return this.delete(`${ADMIN}/patrol/class/${id}`);
+  },
+  getPatrolLines(params) {
+    return this.get(`${ADMIN}/patrol/line/list`, params);
+  },
+  createPatrolLine(data) {
+    return this.post(`${ADMIN}/patrol/line`, data);
+  },
+  updatePatrolLine(id, data) {
+    return this.patch(`${ADMIN}/patrol/line/${id}`, data);
+  },
+  deletePatrolLine(id) {
+    return this.delete(`${ADMIN}/patrol/line/${id}`);
+  },
+  getPatrolPersons(params) {
+    return this.get(`${ADMIN}/patrol/person/list`, params);
+  },
+  createPatrolPerson(data) {
+    return this.post(`${ADMIN}/patrol/person`, data);
+  },
+  updatePatrolPerson(patrolUId, data) {
+    return this.patch(`${ADMIN}/patrol/person/${patrolUId}`, data);
+  },
+  deletePatrolPerson(patrolUId) {
+    return this.delete(`${ADMIN}/patrol/person/${patrolUId}`);
+  },
+  getPatrolPoints(params) {
+    return this.get(`${ADMIN}/patrol/point/list`, params);
+  },
+  createPatrolPoint(data) {
+    return this.post(`${ADMIN}/patrol/point`, data);
+  },
+  updatePatrolPoint(id, data) {
+    return this.patch(`${ADMIN}/patrol/point/${id}`, data);
+  },
+  deletePatrolPoint(id) {
+    return this.delete(`${ADMIN}/patrol/point/${id}`);
+  },
+  getPatrolManagements(params) {
+    return this.get(`${ADMIN}/patrol/management/list`, params);
+  },
+  createPatrolManagement(data) {
+    return this.post(`${ADMIN}/patrol/management`, data);
+  },
+  updatePatrolManagement(id, data) {
+    return this.patch(`${ADMIN}/patrol/management/${id}`, data);
+  },
+  deletePatrolManagement(id) {
+    return this.delete(`${ADMIN}/patrol/management/${id}`);
+  },
+  getPatrolTasks(params) {
+    return this.get(`${ADMIN}/patrol/task/list`, params);
+  },
+  getPatrolStatistics(params) {
+    return this.get(`${ADMIN}/patrol/statistic/list`, params);
+  },
 
-    getRoles() {
-        return this.get('/pfantua/public/backend/api/roles');
-    },
-    getRole(id) {
-        return this.get('/pfantua/public/backend/api/role/' + id);
-    },
-    createRole(data) {
-        return this.post('/pfantua/public/backend/api/role', data, config);
-    },
-    updateRole(id, data) {
-        return this.put('/pfantua/public/backend/api/role/' + id, data, config);
-    },
-    deleteRole(id) {
-        return this.delete('/pfantua/public/backend/api/role/' + id);
-    },
-
-    getNewsCategories() {
-        return this.get('/pfantua/public/backend/api/newsCategories');
-    },
-    getNewsList() {
-        return this.get('/pfantua/public/backend/api/newsList');
-    },
-    getNews(id) {
-        return this.get('/pfantua/public/backend/api/news/' + id);
-    },
-    createNews(data) {
-        return this.post('/pfantua/public/backend/api/news', data, config);
-    },
-    updateNews(id, data) {
-        return this.put('/pfantua/public/backend/api/news/' + id, data, config);
-    },
-    deleteNews(id) {
-        return this.delete('/pfantua/public/backend/api/news/' + id);
-    },
-    updateNewsStatus(id, data) {
-        return this.patch('/pfantua/public/backend/api/newsStatus/' + id, data);
-    },
-
-    getCollageDepartments() {
-        return this.get('/pfantua/public/backend/api/collageDepartments');
-    },
-    getCollageDepartment(id) {
-        return this.get('/pfantua/public/backend/api/collageDepartment/' + id);
-    },
-    createCollageDepartment(data) {
-        return this.post('/pfantua/public/backend/api/collageDepartment', data, config);
-    },
-    updateCollageDepartment(id, data) {
-        return this.put('/pfantua/public/backend/api/collageDepartment/' + id, data, config);
-    },
-    deleteCollageDepartment(id) {
-        return this.delete('/pfantua/public/backend/api/collageDepartment/' + id);
-    },
-    updateCollageDepartmentStatus(id, data) {
-        return this.patch('/pfantua/public/backend/api/collageDepartmentStatus/' + id, data);
-    },
-
-    getCollageColleagues() {
-        return this.get('/pfantua/public/backend/api/collageColleagues');
-    },
-    getCollageColleague(id) {
-        return this.get('/pfantua/public/backend/api/collageColleague/' + id);
-    },
-    createCollageColleague(data) {
-        return this.post('/pfantua/public/backend/api/collageColleague', data, config);
-    },
-    updateCollageColleague(id, data) {
-        return this.put('/pfantua/public/backend/api/collageColleague/' + id, data, config);
-    },
-    deleteCollageColleague(id) {
-        return this.delete('/pfantua/public/backend/api/collageColleague/' + id);
-    },
-    updateCollageColleagueStatus(id, data) {
-        return this.patch('/pfantua/public/backend/api/collageColleagueStatus/' + id, data);
-    },
-
-    getCollageInfo() {
-        return this.get('/pfantua/public/backend/api/collageInfo');
-    },
-    updateCollageInfo(id, data) {
-        return this.put('/pfantua/public/backend/api/collageInfo/'+ id, data);
-    },
-
-    getRelatedResourceCategories() {
-        return this.get('/pfantua/public/backend/api/relatedResourceCategories');
-    },
-    getRelatedResources() {
-        return this.get('/pfantua/public/backend/api/relatedResources');
-    },
-    getRelatedResource(id, data) {
-        return this.get('/pfantua/public/backend/api/relatedResource/'+ id, data);
-    },
-    createRelatedResource(data) {
-        return this.post('/pfantua/public/backend/api/relatedResource', data);
-    },
-    updateRelatedResource(id, data) {
-        return this.put('/pfantua/public/backend/api/relatedResource/'+ id, data);
-    },
-    deleteRelatedResource(id) {
-        return this.delete('/pfantua/public/backend/api/relatedResource/'+ id);
-    },
-    updateRelatedResourceStatus(id, data) {
-        return this.patch('/pfantua/public/backend/api/relatedResourceStatus/' + id, data);
-    },
-
-
-    // ====== 社區管理 API（Swagger: /api/v1） ======
-
-    // Swagger 上 type/keyword 標示非必填，但後端實際會驗證為必填字串，故一律補上預設值
-    withListFilterDefaults(params) {
-        return Object.assign({ type: '*', keyword: '*' }, params || {});
-    },
-
-    // Rules
-    getRules(params) {
-        return this.get('/api/v1/admin/rules', this.withListFilterDefaults(params));
-    },
-    getRule(ruleUid) {
-        return this.get(`/api/v1/admin/rules/${ruleUid}`);
-    },
-    createRule(data) {
-        return this.post('/api/v1/admin/rules', data);
-    },
-    updateRule(ruleUid, data) {
-        return this.patch(`/api/v1/admin/rules/${ruleUid}`, data);
-    },
-    deleteRule(ruleUid) {
-        return this.delete(`/api/v1/admin/rules/${ruleUid}`);
-    },
-
-    // Facilities
-    getFacilities(params) {
-        return this.get('/api/v1/admin/facilities/list', this.withListFilterDefaults(params));
-    },
-    getFacility(id) {
-        return this.get(`/api/v1/admin/facilities/${id}`);
-    },
-    createFacility(data) {
-        return this.post('/api/v1/admin/facilities', data);
-    },
-    updateFacility(id, data) {
-        return this.patch(`/api/v1/admin/facilities/${id}`, data);
-    },
-    deleteFacility(id) {
-        return this.delete(`/api/v1/admin/facilities/${id}`);
-    },
-    getFacilityReservations(params) {
-        return this.get('/api/v1/admin/facilities/reservations/list', this.withListFilterDefaults(params));
-    },
-    getFacilityReservation(id) {
-        return this.get(`/api/v1/admin/facilities/reservations/${id}`);
-    },
-    updateFacilityReservation(id, data) {
-        return this.patch(`/api/v1/admin/facilities/reservations/${id}`, data);
-    },
-    deleteFacilityReservation(id) {
-        return this.delete(`/api/v1/admin/facilities/reservations/${id}`);
-    },
-
-    // Patrol
-    getPatrolClasses(params) {
-        return this.get('/api/v1/admin/patrol/class/list', params);
-    },
-    createPatrolClass(data) {
-        return this.post('/api/v1/admin/patrol/class', data);
-    },
-    updatePatrolClass(id, data) {
-        return this.patch(`/api/v1/admin/patrol/class/${id}`, data);
-    },
-    deletePatrolClass(id) {
-        return this.delete(`/api/v1/admin/patrol/class/${id}`);
-    },
-    getPatrolLines(params) {
-        return this.get('/api/v1/admin/patrol/line/list', params);
-    },
-    createPatrolLine(data) {
-        return this.post('/api/v1/admin/patrol/line', data);
-    },
-    updatePatrolLine(id, data) {
-        return this.patch(`/api/v1/admin/patrol/line/${id}`, data);
-    },
-    deletePatrolLine(id) {
-        return this.delete(`/api/v1/admin/patrol/line/${id}`);
-    },
-    getPatrolPersons(params) {
-        return this.get('/api/v1/admin/patrol/person/list', params);
-    },
-    createPatrolPerson(data) {
-        return this.post('/api/v1/admin/patrol/person', data);
-    },
-    updatePatrolPerson(patrolUId, data) {
-        return this.patch(`/api/v1/admin/patrol/person/${patrolUId}`, data);
-    },
-    deletePatrolPerson(patrolUId) {
-        return this.delete(`/api/v1/admin/patrol/person/${patrolUId}`);
-    },
-    getPatrolPoints(params) {
-        return this.get('/api/v1/admin/patrol/point/list', params);
-    },
-    createPatrolPoint(data) {
-        return this.post('/api/v1/admin/patrol/point', data);
-    },
-    updatePatrolPoint(id, data) {
-        return this.patch(`/api/v1/admin/patrol/point/${id}`, data);
-    },
-    deletePatrolPoint(id) {
-        return this.delete(`/api/v1/admin/patrol/point/${id}`);
-    },
-    getPatrolManagements(params) {
-        return this.get('/api/v1/admin/patrol/management/list', params);
-    },
-    createPatrolManagement(data) {
-        return this.post('/api/v1/admin/patrol/management', data);
-    },
-    updatePatrolManagement(id, data) {
-        return this.patch(`/api/v1/admin/patrol/management/${id}`, data);
-    },
-    deletePatrolManagement(id) {
-        return this.delete(`/api/v1/admin/patrol/management/${id}`);
-    },
-    getPatrolTasks(params) {
-        return this.get('/api/v1/admin/patrol/task/list', params);
-    },
-    getPatrolStatistics(params) {
-        return this.get('/api/v1/admin/patrol/statistic/list', params);
-    },
-
-    // Logistics
-    getLogistics(params) {
-        return this.get('/api/v1/logistics/list', params);
-    },
-    getLogistic(uId) {
-        return this.get(`/api/v1/logistics/${uId}`);
-    },
-
-    // Admin Logistics (full CRUD)
-    // status 雖然 Swagger 標示非必填，但後端實際會驗證為必填字串，故一律補上預設值
-    getAdminLogistics(params) {
-        const query = qs.stringify(Object.assign({ status: '*' }, this.withListFilterDefaults(params)));
-        return this.handle($axios.get(`${this.getBackendUrl('/api/v1/admin/logistics/list')}?${query}`));
-    },
-    getAdminLogistic(uId) {
-        return this.handle($axios.get(this.getBackendUrl(`/api/v1/admin/logistics/${uId}`)));
-    },
-    createAdminLogistic(data) {
-        return this.handle($axios.post(this.getBackendUrl('/api/v1/admin/logistics'), data));
-    },
-    updateAdminLogistic(uId, data) {
-        return this.handle($axios.patch(this.getBackendUrl(`/api/v1/admin/logistics/${uId}`), data));
-    },
-    deleteAdminLogistic(uId) {
-        return this.handle($axios.delete(this.getBackendUrl(`/api/v1/admin/logistics/${uId}`)));
-    },
-
-    pickupLogistic(uId, data) {
-        return this.handle($axios.post(this.getBackendUrl(`/api/v1/logistics/${uId}/pickup`), data));
-    },
-    returnLogistic(uId, data) {
-        return this.handle($axios.post(this.getBackendUrl(`/api/v1/logistics/${uId}/return`), data));
-    },
-
-    getCollageHeadElections() {
-        return this.get('/pfantua/public/backend/api/collageHeadElections');
-    },
-    getCollageHeadElection(id, data) {
-        return this.get('/pfantua/public/backend/api/collageHeadElection/'+ id, data);
-    },
-    createCollageHeadElection(data) {
-        return this.post('/pfantua/public/backend/api/collageHeadElection', data);
-    },
-    updateCollageHeadElection(id, data) {
-        return this.put('/pfantua/public/backend/api/collageHeadElection/'+ id, data);
-    },
-    deleteCollageHeadElection(id) {
-        return this.delete('/pfantua/public/backend/api/collageHeadElection/'+ id);
-    },
-    updateCollageHeadElectionStatus(id, data) {
-        return this.patch('/pfantua/public/backend/api/collageHeadElectionStatus/' + id, data);
-    },
-
-    getCollageCourses() {
-        return this.get('/pfantua/public/backend/api/collageCourses');
-    },
-    getCollageCourse(id) {
-        return this.get('/pfantua/public/backend/api/collageCourse/' + id);
-    },
-    createCollageCourse(data) {
-        return this.post('/pfantua/public/backend/api/collageCourse', data, config);
-    },
-    updateCollageCourse(id, data) {
-        return this.put('/pfantua/public/backend/api/collageCourse/' + id, data, config);
-    },
-    deleteCollageCourse(id) {
-        return this.delete('/pfantua/public/backend/api/collageCourse/' + id);
-    },
-    updateCollageCourseStatus(id, data) {
-        return this.patch('/pfantua/public/backend/api/collageCourseStatus/' + id, data);
-    },
-
-    getSystemLogs() {
-        return this.get('/pfantua/public/backend/api/systemLogs');
-    },
-    getMemberIpInfo() {
-        return this.fetchData($.get('https://ipinfo.io/json'));
-    },
-
-    getCancelToken() {
-        return $axios.CancelToken.source();
-    },
-    upload(url, file, cancel, uploadProgressCallback) {
-        var data = new FormData();
-        data.append('userfile', file);
-        var token = null;
-        if (cancel) {
-            token = cancel.token;
-        }
-        return this.post(url, data, {
-            cancelToken: token,
-            onUploadProgress(evt) {
-                if (evt.lengthComputable) {
-                    var percentComplete = evt.loaded / evt.total;
-                    if (uploadProgressCallback) {
-                        uploadProgressCallback((percentComplete * 100.0).toFixed(2));
-                    }
-                }
-            }
-        });
-    },
-}
+  // Logistics. The legacy list endpoint requires status/type/keyword strings.
+  getAdminLogistics(params) {
+    return this.get(`${ADMIN}/logistics/list`, Object.assign({ status: '*' }, this.withListFilterDefaults(params)));
+  },
+  getAdminLogistic(uId) {
+    return this.get(`${ADMIN}/logistics/${uId}`);
+  },
+  createAdminLogistic(data) {
+    return this.post(`${ADMIN}/logistics`, data);
+  },
+  updateAdminLogistic(uId, data) {
+    return this.patch(`${ADMIN}/logistics/${uId}`, data);
+  },
+  deleteAdminLogistic(uId) {
+    return this.delete(`${ADMIN}/logistics/${uId}`);
+  },
+  // Still the resident endpoints; A4 replaces them with /admin/logistics/{uid}/pickup|return.
+  pickupLogistic(uId, data) {
+    return this.post(`/api/v1/logistics/${uId}/pickup`, data);
+  },
+  returnLogistic(uId, data) {
+    return this.post(`/api/v1/logistics/${uId}/return`, data);
+  },
+};

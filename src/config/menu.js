@@ -1,0 +1,24 @@
+// Sidebar menu, following docs/smart-building/04-wireframes-admin-web.md section 1.
+// An item shows only when the user has its permission; an empty group is hidden.
+// Add items here as their pages are built (system pages arrive in F1/F2).
+export default [
+  {
+    items: [{ label: '首頁', route: '/', icon: 'fas fa-home' }],
+  },
+  {
+    group: '資產管理',
+    items: [
+      { label: '資產設備', route: '/community/assets', icon: 'fas fa-tools', permission: 'asset:view' },
+      { label: '規約辦法', route: '/community/rules', icon: 'fas fa-book-open', permission: 'rule:view' },
+    ],
+  },
+  {
+    group: '效能管理',
+    items: [
+      { label: '郵務', route: '/community/logistics', icon: 'fas fa-box', permission: 'logistics:view' },
+      { label: '巡邏', route: '/community/patrol', icon: 'fas fa-route', permission: 'patrol:view' },
+      { label: '公設與預約', route: '/community/facilities', icon: 'fas fa-dumbbell', permission: 'facility:view' },
+      { label: '點數', route: '/community/points', icon: 'fas fa-coins', permission: 'point:view' },
+    ],
+  },
+];

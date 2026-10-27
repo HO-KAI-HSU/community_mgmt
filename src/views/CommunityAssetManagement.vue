@@ -29,7 +29,7 @@
               <div class="card-header">
                 <h3 class="card-title">設備與借用查詢</h3>
                 <div class="card-tools">
-                  <button type="button" class="btn btn-primary btn-sm" @click="openAssetCrud('create')">新增設備</button>
+                  <button v-if="$can('asset:edit')" type="button" class="btn btn-primary btn-sm" @click="openAssetCrud('create')">新增設備</button>
                   <button type="button" class="btn btn-default btn-sm">新增耗材</button>
                   <button type="button" class="btn btn-default btn-sm">維養計畫</button>
                 </div>
@@ -116,9 +116,9 @@
                         <td><span :class="['badge', item.statusBadge]">{{ item.statusText }}</span></td>
                         <td class="table-actions">
                           <button type="button" class="btn btn-default btn-sm" @click="openAssetCrud('view', item)">查看</button>
-                          <button type="button" class="btn btn-default btn-sm" @click="openAssetCrud('edit', item)">編輯</button>
+                          <button v-if="$can('asset:edit')" type="button" class="btn btn-default btn-sm" @click="openAssetCrud('edit', item)">編輯</button>
                           <button type="button" class="btn btn-default btn-sm">借還紀錄</button>
-                          <button type="button" class="btn btn-default btn-sm" @click="openAssetCrud('delete', item)">刪除</button>
+                          <button v-if="$can('asset:edit')" type="button" class="btn btn-default btn-sm" @click="openAssetCrud('delete', item)">刪除</button>
                         </td>
                       </tr>
                     </tbody>
@@ -194,6 +194,7 @@
         <div class="row">
           <div class="col-12">
             <crud-design-panel
+              :can-edit="$can('asset:edit')"
               ref="assetCrudPanel"
               title="資產設備 CRUD 設計"
               entity-label="資產設備"

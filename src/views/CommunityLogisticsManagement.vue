@@ -26,7 +26,7 @@
               <div class="card-header">
                 <h3 class="card-title">到件查詢與操作</h3>
                 <div class="card-tools">
-                  <button type="button" class="btn btn-success btn-sm" @click="openLogisticsCrud('create')">新增郵務</button>
+                  <button v-if="$can('logistics:edit')" type="button" class="btn btn-success btn-sm" @click="openLogisticsCrud('create')">新增郵務</button>
                   <button type="button" class="btn btn-default btn-sm" @click="fetchLogisticsList">重新整理</button>
                 </div>
               </div>
@@ -148,8 +148,9 @@
                         <td><span :class="['badge', item.statusBadge]">{{ item.statusText }}</span></td>
                         <td class="table-actions">
                           <button type="button" class="btn btn-default btn-sm" @click="viewLogistics(item)">查看</button>
-                          <button type="button" class="btn btn-default btn-sm" @click="openLogisticsCrud('edit', item)">編輯</button>
+                          <button v-if="$can('logistics:edit')" type="button" class="btn btn-default btn-sm" @click="openLogisticsCrud('edit', item)">編輯</button>
                           <button
+                            v-if="$can('logistics:edit')"
                             type="button"
                             class="btn btn-success btn-sm"
                             :disabled="item.rawStatus !== 'arrival' && item.rawStatus !== 'overdue'"
@@ -158,6 +159,7 @@
                             簽收
                           </button>
                           <button
+                            v-if="$can('logistics:edit')"
                             type="button"
                             class="btn btn-warning btn-sm"
                             :disabled="item.rawStatus === 'returned' || item.rawStatus === 'picked-up'"
@@ -165,7 +167,7 @@
                           >
                             退回
                           </button>
-                          <button type="button" class="btn btn-default btn-sm" @click="openLogisticsCrud('delete', item)">刪除</button>
+                          <button v-if="$can('logistics:edit')" type="button" class="btn btn-default btn-sm" @click="openLogisticsCrud('delete', item)">刪除</button>
                         </td>
                       </tr>
                     </tbody>
@@ -241,6 +243,7 @@
         <div class="row">
           <div class="col-12">
             <crud-design-panel
+              :can-edit="$can('logistics:edit')"
               ref="logisticsCrudPanel"
               title="物流郵務 CRUD 設計"
               entity-label="郵務"

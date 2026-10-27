@@ -11,6 +11,7 @@
           查看
         </button>
         <button
+          v-if="canEdit"
           type="button"
           :class="['btn btn-sm', mode === 'create' ? 'btn-success' : 'btn-default']"
           @click="switchMode('create')"
@@ -18,6 +19,7 @@
           新增
         </button>
         <button
+          v-if="canEdit"
           type="button"
           :class="['btn btn-sm', mode === 'edit' ? 'btn-primary' : 'btn-default']"
           @click="switchMode('edit')"
@@ -25,6 +27,7 @@
           編輯
         </button>
         <button
+          v-if="canEdit"
           type="button"
           :class="['btn btn-sm', mode === 'delete' ? 'btn-danger' : 'btn-default']"
           @click="switchMode('delete')"
@@ -205,6 +208,7 @@
                 :placeholder="field.placeholder || ''"
                 :disabled="isFieldReadonly(field)"
               />
+              <div v-if="fieldErrorFor(field)" class="invalid-feedback d-block">{{ fieldErrorFor(field) }}</div>
             </div>
           </div>
         </div>
@@ -267,6 +271,11 @@ export default {
       type: Function,
       default: null,
     },
+    // false hides create / edit / delete (no "module:edit" permission).
+    canEdit: {
+      type: Boolean,
+      default: true,
+    },
   },
   data() {
     return {
@@ -274,6 +283,7 @@ export default {
       selectedKey: "",
       draft: {},
       errorMessage: "",
+      fieldErrors: {},
       dragOverField: "",
     };
   },
@@ -329,8 +339,12 @@ export default {
   },
   methods: {
     switchMode(mode) {
+      if (!this.canEdit && mode !== "view") {
+        mode = "view";
+      }
       this.mode = mode;
       this.errorMessage = "";
+      this.fieldErrors = {};
 
       if (mode === "create") {
         this.draft = this.createEmptyDraft();
@@ -873,6 +887,7 @@ export default {
       }
 
       this.errorMessage = "";
+      this.fieldErrors = {};
       if (this.mode === "create") {
         this.$emit("create", payload);
         this.draft = this.createEmptyDraft();
@@ -883,6 +898,15 @@ export default {
         original: this.selectedItem,
         payload,
       });
+    },
+    // Shows an API error in the form: the message on top, field errors under each field.
+    // A field matches by `field.apiField` (the API's camelCase name) or else `field.key`.
+    showServerError(error) {
+      this.errorMessage = api.getErrorMessage(error);
+      this.fieldErrors = api.getFieldErrors(error);
+    },
+    fieldErrorFor(field) {
+      return this.fieldErrors[field.apiField || field.key] || "";
     },
     submitDelete() {
       if (!this.selectedItem) {

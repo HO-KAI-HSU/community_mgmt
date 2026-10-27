@@ -3,6 +3,8 @@ import App from "./App.vue";
 import router from "./router";
 import lang from "./assets/js/lang";
 import api from "./plugins/api";
+import session from "./plugins/session";
+import auth from "./stores/auth";
 import filterPlugin from "./plugins/filter";
 import validatePlugin from "./plugins/validate";
 import fileUploadPlugin from "./plugins/fileupload";
@@ -37,6 +39,23 @@ Array.prototype.groupBy = function (callback) {
     return groups;
   }, {});
 };
+
+// Session can't be used any more (refresh failed, token revoked, tab copied): back to login.
+function goToLogin() {
+  auth.clearLocal();
+  const current = router.currentRoute.value;
+  if (current.name === "Login") {
+    return;
+  }
+  const query = { reason: "expired" };
+  if (current.fullPath && current.fullPath !== "/") {
+    query.redirect = current.fullPath;
+  }
+  router.replace({ name: "Login", query });
+}
+
+api.setUnauthenticatedHandler(goToLogin);
+session.onDuplicateTab(goToLogin);
 
 const app = createApp(App);
 

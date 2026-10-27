@@ -1,0 +1,51 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+Vue 3 + Vue CLI admin backoffice (管理後台) for community property management (社區物管), built on the AdminLTE 3 / Bootstrap 4 / jQuery template. UI text is Traditional Chinese. It talks to a separate backend API (not in this repo), by default at `http://localhost:5168` (runs via docker-compose in the backend project).
+
+## Commands
+
+```bash
+npm install                 # .npmrc sets legacy-peer-deps=true
+npm run serve               # dev server at https://localhost:8081 (self-signed)
+npm run build               # production build to dist/
+npm run test:e2e            # Playwright tests in tests/playwright (needs the dev server running)
+npx playwright test tests/playwright/auth.spec.js            # single spec
+npx playwright test -g "test name"                           # single test by title
+node tests/datetime.test.js                                  # plain-node unit tests (assert, no framework)
+node tests/rule-file-payload.test.js
+pwsh tests/logistics-api-scenarios.ps1                       # curl-based scenarios against the live backend
+```
+
+There is no linter configured.
+
+Port/HTTPS caveats: `package.json` serves with `--https --port 8081`, while `vue.config.js` sets `https: false` (CLI flags win). Playwright uses `baseURL: https://localhost:8081` and the Chrome channel. `auth.spec.js` and `upload.spec.js` mock the API with `page.route`; `auth.spec.js` also replaces `config.js` to turn login on. `logistics-ui-real.spec.js` and `logistics-api-scenarios.ps1` still hardcode the old backend `https://localhost:7171`.
+
+## Backend configuration
+
+The API host is **not** set via env vars. `public/config.js` defines a global `config` object (`host`, `imgUrl`, `previewAuth`) loaded by a plain `<script>` in `public/index.html`; switch between its TEST and production blocks by hand. `src/plugins/api.js` reads `config.host` at request time.
+
+`previewAuth: true` skips login on localhost and grants every permission (used until the backend admin login exists). Set it to `false` to log in for real.
+
+The backend is a separate repo (`C:/Users/George/source/repos/communitymgmt`, owned by the "community service partner" Claude session). The admin API contract is `docs/smart-building/06-admin-api-stage-a.md` there; page layouts are in `04-wireframes-admin-web.md`.
+
+## Architecture
+
+- **Entry and layout**: `public/index.html` is the SPA shell (loads AdminLTE, jQuery, Bootstrap and many plugins from `public/plugins/` as global scripts). `App.vue` is just `<router-view>`. `/login` (`views/Login.vue`) renders alone; every other route is a child of `layouts/AdminLayout.vue` (navbar, sidebar, idle-logout prompt).
+- **Routing**: `src/router/index.js`, hash history. Each route sets `meta.permission` (e.g. `rule:view`); the global guard waits for `auth.ready()`, sends logged-out users to `/login?redirect=…`, and sends users without the permission to `/forbidden`. The sidebar comes from `src/config/menu.js`; add new pages there with their permission.
+- **Auth**: `src/stores/auth.js` (a `reactive()` store, no Vuex/Pinia) holds the user from `GET auth/me`, including `permissions` strings like `announcement:edit`. Use `auth.can(perm)`, `$can(perm)` in templates, or `v-can`. Tokens live in `src/plugins/session.js` (sessionStorage per tab). Each tab marks itself with `window.name` plus a BroadcastChannel ping; a duplicated tab drops its copied tokens, because the backend revokes everything when a refresh token is reused.
+- **API layer**: `src/plugins/api.js` uses one axios instance (`api.client`) with one method per endpoint, exposed as `this.$api` / `window.$api` (views also `import api`).
+  - Requests carry `Authorization: Bearer`. On 401 `TOKEN_EXPIRED` it makes a single shared `auth/refresh` call and retries once. On 401 `UNAUTHENTICATED` or a failed refresh, the handler set in `main.js` returns the user to login.
+  - `handle()` shows/hides the loading overlay (`window.blockUI` / `unblockUI`) and resolves only when `success` is true.
+  - Errors: `api.getErrorMessage(e)` and `api.getFieldErrors(e)` read both the new `{ success:false, error:{ code, message, details[], traceId } }` and the legacy `{ code, message, details }`. `CrudDesignPanel.showServerError(e)` shows them in the form; match fields with `field.apiField`.
+  - `api.download(url, params)` fetches `format=xlsx` exports as a blob.
+  - `api.resolveUrl(path)` prefixes `config.host` to the relative file URLs the API returns.
+- **Endpoints**: only `/api/v1/admin/...`. The existing ones (rules, facilities, patrol, logistics) run in the backend's `AdminApi:LegacyMode`: no auth, the old error format, timestamps without a zone, and list `type`/`keyword` filled with `*` by `withListFilterDefaults`. Logistics pickup/return still call the resident `/api/v1/logistics/{uId}/…` until stage A4.
+- **Time**: the API returns UTC; display Taiwan time with `src/utils/datetime.js` (`formatTaipeiDateTime`, `taipeiInputToUtcIso`, …). Date-only fields (`yyyy-MM-dd`) are already Taiwan dates.
+- **Global side effects in `src/main.js`**: patches `Array.prototype.remove` / `groupBy`, wraps `window.alert` / `window.confirm` so they accept a callback (`confirm(msg, cb)`; still the native dialogs), and installs plugins (filter, validate, fileupload, datatable, auth, modal).
+- **Community modules** (`src/views/Community*.vue`) each pair a view with static data from `src/mock/communityAdmin.js` (stat cards, workflow text, options; all data for the assets and points pages). Real CRUD goes through `api` and the shared `CrudDesignPanel` (pass `:can-edit="$can('module:edit')"`). `AdminPagination` is ready for server-side paging (page size 20/50/100).
+- **Pure helpers** live in `src/utils/` as CommonJS (`module.exports`) so plain-node tests can `require` them. Put testable logic there.
+- AdminLTE CSS exists in both `public/css` and `src/assets/css`; project-specific styles are `src/assets/css/backend.css` and `community-admin.css`.

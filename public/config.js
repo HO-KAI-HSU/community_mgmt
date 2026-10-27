@@ -1,8 +1,11 @@
 //for TEST
 var config = {
-    "host": "https://localhost:7171",
+    "host": "http://localhost:5168",
     // "host": "https://localhost:44355/",
-    "imgUrl": 'http://127.0.0.1:44322/',
+    "imgUrl": 'http://localhost:5168/',
+    // true: on localhost, skip login and allow every page (until the backend admin login is ready).
+    // Set to false to log in with a real back-office account.
+    "previewAuth": true,
 };
 
 //for production

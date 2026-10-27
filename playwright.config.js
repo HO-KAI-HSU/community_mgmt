@@ -7,7 +7,7 @@ module.exports = defineConfig({
     timeout: 10000,
   },
   use: {
-    baseURL: 'https://[::1]:8083',
+    baseURL: 'https://localhost:8081',
     ignoreHTTPSErrors: true,
     viewport: { width: 1440, height: 1280 },
     trace: 'on-first-retry',

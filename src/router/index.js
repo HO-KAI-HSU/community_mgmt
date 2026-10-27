@@ -1,72 +1,94 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import auth from '../stores/auth'
+import AdminLayout from '../layouts/AdminLayout.vue'
 import Home from '../views/Home.vue'
 
 const routes = [
   {
+    path: '/login',
+    name: 'Login',
+    component: () => import('../views/Login.vue'),
+    meta: { public: true }
+  },
+  {
     path: '/',
-    name: 'Home',
-    component: Home
+    component: AdminLayout,
+    children: [
+      {
+        path: '',
+        name: 'Home',
+        component: Home
+      },
+      {
+        path: 'community/rules',
+        name: 'CommunityRuleManagement',
+        component: () => import('../views/CommunityRuleManagement.vue'),
+        meta: { permission: 'rule:view' }
+      },
+      {
+        path: 'community/logistics',
+        name: 'CommunityLogisticsManagement',
+        component: () => import('../views/CommunityLogisticsManagement.vue'),
+        meta: { permission: 'logistics:view' }
+      },
+      {
+        path: 'community/patrol',
+        name: 'CommunityPatrolManagement',
+        component: () => import('../views/CommunityPatrolManagement.vue'),
+        meta: { permission: 'patrol:view' }
+      },
+      {
+        path: 'community/facilities',
+        name: 'CommunityFacilityManagement',
+        component: () => import('../views/CommunityFacilityManagement.vue'),
+        meta: { permission: 'facility:view' }
+      },
+      {
+        path: 'community/assets',
+        name: 'CommunityAssetManagement',
+        component: () => import('../views/CommunityAssetManagement.vue'),
+        meta: { permission: 'asset:view' }
+      },
+      {
+        path: 'community/points',
+        name: 'CommunityPointManagement',
+        component: () => import('../views/CommunityPointManagement.vue'),
+        meta: { permission: 'point:view' }
+      },
+      {
+        path: 'forbidden',
+        name: 'Forbidden',
+        component: () => import('../views/Forbidden.vue')
+      },
+    ]
   },
-  {
-    path: '/account',
-    name: 'Account',
-    component: () => import('../views/Account.vue')
-  },
-  {
-    path: '/banner',
-    name: 'Banner',
-    component: () => import('../views/Banner.vue')
-  },
-  {
-    path: '/css',
-    name: 'Css',
-    component: () => import('../views/Css.vue')
-  },
-  {
-    path: '/setting',
-    name: 'Setting',
-    component: () => import('../views/Setting.vue')
-  },
-  {
-    path: '/systemLogs',
-    name: 'SystemLogList',
-    component: () => import('../views/SystemLogList.vue')
-  },
-  {
-    path: '/community/rules',
-    name: 'CommunityRuleManagement',
-    component: () => import('../views/CommunityRuleManagement.vue')
-  },
-  {
-    path: '/community/logistics',
-    name: 'CommunityLogisticsManagement',
-    component: () => import('../views/CommunityLogisticsManagement.vue')
-  },
-  {
-    path: '/community/patrol',
-    name: 'CommunityPatrolManagement',
-    component: () => import('../views/CommunityPatrolManagement.vue')
-  },
-  {
-    path: '/community/facilities',
-    name: 'CommunityFacilityManagement',
-    component: () => import('../views/CommunityFacilityManagement.vue')
-  },
-  {
-    path: '/community/assets',
-    name: 'CommunityAssetManagement',
-    component: () => import('../views/CommunityAssetManagement.vue')
-  },
-  {
-    path: '/community/points',
-    name: 'CommunityPointManagement',
-    component: () => import('../views/CommunityPointManagement.vue')
-  },
+  { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
 const router = createRouter({
   history: createWebHashHistory(),
   routes
+})
+
+router.beforeEach(async (to) => {
+  await auth.ready()
+
+  if (to.meta.public) {
+    if (to.name === 'Login' && auth.isLoggedIn()) {
+      return { path: typeof to.query.redirect === 'string' ? to.query.redirect : '/' }
+    }
+    return true
+  }
+
+  if (!auth.isLoggedIn()) {
+    return { name: 'Login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} }
+  }
+
+  const permission = to.matched.map((record) => record.meta.permission).filter(Boolean).pop()
+  if (permission && !auth.can(permission)) {
+    return { name: 'Forbidden' }
+  }
+  return true
 })
 
 export default router

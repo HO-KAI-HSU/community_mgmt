@@ -26,7 +26,7 @@
               <div class="card-header">
                 <h3 class="card-title">查詢與操作</h3>
                 <div class="card-tools">
-                  <button type="button" class="btn btn-primary btn-sm" @click="openRuleCrud('create')">新增公約</button>
+                  <button v-if="$can('rule:edit')" type="button" class="btn btn-primary btn-sm" @click="openRuleCrud('create')">新增公約</button>
                   <button type="button" class="btn btn-default btn-sm">匯出列表</button>
                 </div>
               </div>
@@ -141,9 +141,9 @@
                         <td><span :class="['badge', item.publishBadge]">{{ item.publishText }}</span></td>
                         <td class="table-actions">
                           <button type="button" class="btn btn-default btn-sm" @click="openRuleCrud('view', item)">查看</button>
-                          <button type="button" class="btn btn-default btn-sm" @click="openRuleCrud('edit', item)">編輯</button>
+                          <button v-if="$can('rule:edit')" type="button" class="btn btn-default btn-sm" @click="openRuleCrud('edit', item)">編輯</button>
                           <button type="button" class="btn btn-default btn-sm">文件</button>
-                          <button type="button" class="btn btn-default btn-sm" @click="openRuleCrud('delete', item)">刪除</button>
+                          <button v-if="$can('rule:edit')" type="button" class="btn btn-default btn-sm" @click="openRuleCrud('delete', item)">刪除</button>
                         </td>
                       </tr>
                     </tbody>
@@ -195,6 +195,7 @@
         <div class="row">
           <div class="col-12">
             <crud-design-panel
+              :can-edit="$can('rule:edit')"
               ref="ruleCrudPanel"
               title="社區公約 CRUD 設計"
               entity-label="公約"

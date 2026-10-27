@@ -26,7 +26,7 @@
               <div class="card-header">
                 <h3 class="card-title">公設查詢與規則入口</h3>
                 <div class="card-tools">
-                  <button type="button" class="btn btn-danger btn-sm" @click="openFacilityCrud('create')">新增公設</button>
+                  <button v-if="$can('facility:edit')" type="button" class="btn btn-danger btn-sm" @click="openFacilityCrud('create')">新增公設</button>
                   <button type="button" class="btn btn-default btn-sm">封館設定</button>
                 </div>
               </div>
@@ -116,9 +116,9 @@
                         <td><span :class="['badge', item.isActiveText === '啟用' ? 'badge-success' : 'badge-secondary']">{{ item.isActiveText }}</span></td>
                         <td class="table-actions">
                           <button type="button" class="btn btn-default btn-sm" @click="openFacilityCrud('view', item)">查看</button>
-                          <button type="button" class="btn btn-default btn-sm" @click="openFacilityCrud('edit', item)">編輯</button>
+                          <button v-if="$can('facility:edit')" type="button" class="btn btn-default btn-sm" @click="openFacilityCrud('edit', item)">編輯</button>
                           <button type="button" class="btn btn-default btn-sm">查看大屏</button>
-                          <button type="button" class="btn btn-default btn-sm" @click="openFacilityCrud('delete', item)">刪除</button>
+                          <button v-if="$can('facility:edit')" type="button" class="btn btn-default btn-sm" @click="openFacilityCrud('delete', item)">刪除</button>
                         </td>
                       </tr>
                     </tbody>
@@ -160,8 +160,8 @@
                         <td><span :class="['badge', item.statusBadge]">{{ item.statusText }}</span></td>
                         <td>{{ item.checkInText }}</td>
                         <td class="table-actions">
-                          <button type="button" class="btn btn-default btn-sm" @click="approveReservation(item)">審核通過</button>
-                          <button type="button" class="btn btn-default btn-sm" @click="cancelReservation(item)">取消</button>
+                          <button v-if="$can('facility:edit')" type="button" class="btn btn-default btn-sm" @click="approveReservation(item)">審核通過</button>
+                          <button v-if="$can('facility:edit')" type="button" class="btn btn-default btn-sm" @click="cancelReservation(item)">取消</button>
                         </td>
                       </tr>
                     </tbody>
@@ -205,6 +205,7 @@
         <div class="row">
           <div class="col-12">
             <crud-design-panel
+              :can-edit="$can('facility:edit')"
               ref="facilityCrudPanel"
               title="公設主檔 CRUD 設計"
               entity-label="公設"

@@ -26,10 +26,10 @@
               <div class="card-header">
                 <h3 class="card-title">巡邏配置入口</h3>
                 <div class="card-tools">
-                  <button type="button" class="btn btn-warning btn-sm" @click="openPatrolLineCrud('create')">新增動線</button>
-                  <button type="button" class="btn btn-default btn-sm" @click="openPatrolPointCrud('create')">新增巡邏點</button>
-                  <button type="button" class="btn btn-default btn-sm" @click="openPatrolClassCrud('create')">新增班別</button>
-                  <button type="button" class="btn btn-default btn-sm" @click="openPatrolPersonCrud('create')">新增人員</button>
+                  <button v-if="$can('patrol:edit')" type="button" class="btn btn-warning btn-sm" @click="openPatrolLineCrud('create')">新增動線</button>
+                  <button v-if="$can('patrol:edit')" type="button" class="btn btn-default btn-sm" @click="openPatrolPointCrud('create')">新增巡邏點</button>
+                  <button v-if="$can('patrol:edit')" type="button" class="btn btn-default btn-sm" @click="openPatrolClassCrud('create')">新增班別</button>
+                  <button v-if="$can('patrol:edit')" type="button" class="btn btn-default btn-sm" @click="openPatrolPersonCrud('create')">新增人員</button>
                 </div>
               </div>
               <div class="card-body">
@@ -106,9 +106,9 @@
                         <td><span :class="['badge', line.isActiveText === '啟用' ? 'badge-success' : 'badge-secondary']">{{ line.isActiveText }}</span></td>
                         <td class="table-actions">
                           <button type="button" class="btn btn-default btn-sm" @click="openPatrolLineCrud('view', line)">查看</button>
-                          <button type="button" class="btn btn-default btn-sm" @click="openPatrolLineCrud('edit', line)">編輯</button>
+                          <button v-if="$can('patrol:edit')" type="button" class="btn btn-default btn-sm" @click="openPatrolLineCrud('edit', line)">編輯</button>
                           <button type="button" class="btn btn-default btn-sm">打卡紀錄</button>
-                          <button type="button" class="btn btn-default btn-sm" @click="openPatrolLineCrud('delete', line)">刪除</button>
+                          <button v-if="$can('patrol:edit')" type="button" class="btn btn-default btn-sm" @click="openPatrolLineCrud('delete', line)">刪除</button>
                         </td>
                       </tr>
                     </tbody>
@@ -202,6 +202,7 @@
         <div class="row">
           <div class="col-lg-6">
             <crud-design-panel
+              :can-edit="$can('patrol:edit')"
               ref="patrolPointCrudPanel"
               title="巡邏點 CRUD 設計"
               entity-label="巡邏點"
@@ -216,6 +217,7 @@
           </div>
           <div class="col-lg-6">
             <crud-design-panel
+              :can-edit="$can('patrol:edit')"
               ref="patrolClassCrudPanel"
               title="班別 CRUD 設計"
               entity-label="班別"
@@ -233,6 +235,7 @@
         <div class="row">
           <div class="col-lg-6">
             <crud-design-panel
+              :can-edit="$can('patrol:edit')"
               ref="patrolPersonCrudPanel"
               title="巡邏人員 CRUD 設計"
               entity-label="人員"
@@ -250,6 +253,7 @@
         <div class="row">
           <div class="col-12">
             <crud-design-panel
+              :can-edit="$can('patrol:edit')"
               ref="patrolLineCrudPanel"
               title="巡邏動線 CRUD 設計"
               entity-label="巡邏動線"

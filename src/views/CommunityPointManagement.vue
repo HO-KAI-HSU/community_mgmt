@@ -29,7 +29,7 @@
               <div class="card-header">
                 <h3 class="card-title">點數查詢與人工調整</h3>
                 <div class="card-tools">
-                  <button type="button" class="btn btn-secondary btn-sm" @click="openPointCrud('create')">新增點數事件</button>
+                  <button v-if="$can('point:edit')" type="button" class="btn btn-secondary btn-sm" @click="openPointCrud('create')">新增點數事件</button>
                   <button type="button" class="btn btn-default btn-sm">匯出明細</button>
                 </div>
               </div>
@@ -105,9 +105,9 @@
                         <td>{{ item.createdAt }}</td>
                         <td class="table-actions">
                           <button type="button" class="btn btn-default btn-sm" @click="openPointCrud('view', item)">查看</button>
-                          <button type="button" class="btn btn-default btn-sm" @click="openPointCrud('edit', item)">編輯</button>
+                          <button v-if="$can('point:edit')" type="button" class="btn btn-default btn-sm" @click="openPointCrud('edit', item)">編輯</button>
                           <button type="button" class="btn btn-default btn-sm">明細</button>
-                          <button type="button" class="btn btn-default btn-sm" @click="openPointCrud('delete', item)">刪除</button>
+                          <button v-if="$can('point:edit')" type="button" class="btn btn-default btn-sm" @click="openPointCrud('delete', item)">刪除</button>
                         </td>
                       </tr>
                     </tbody>
@@ -151,6 +151,7 @@
         <div class="row">
           <div class="col-12">
             <crud-design-panel
+              :can-edit="$can('point:edit')"
               ref="pointCrudPanel"
               title="點數台帳 CRUD 設計"
               entity-label="點數事件"
