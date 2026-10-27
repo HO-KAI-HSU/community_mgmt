@@ -473,9 +473,10 @@ export default {
     }
   },
 
-  // ====== Existing community endpoints (legacy mode until A4) ======
-
-  // The legacy list endpoints require type/keyword strings; "*" means all.
+  // ====== Existing community endpoints (stage A4) ======
+  // Lists page on the server: pageSize up to 100, or 1000 for lookup lists
+  // (patrol class/line/point/person/management, facilities, rules). Empty or "*" = no filter.
+  // The old LegacyMode required type/keyword strings, so "*" is still filled in.
   withListFilterDefaults(params) {
     return Object.assign({ type: '*', keyword: '*' }, params || {});
   },
@@ -519,8 +520,15 @@ export default {
   getFacilityReservation(id) {
     return this.get(`${ADMIN}/facilities/reservations/${id}`);
   },
+  // `status` must be sent back unchanged; use approve/reject to change it.
   updateFacilityReservation(id, data) {
     return this.patch(`${ADMIN}/facilities/reservations/${id}`, data);
+  },
+  approveFacilityReservation(uid) {
+    return this.post(`${ADMIN}/facilities/reservations/${uid}/approve`);
+  },
+  rejectFacilityReservation(uid, reason) {
+    return this.post(`${ADMIN}/facilities/reservations/${uid}/reject`, { reason });
   },
   deleteFacilityReservation(id) {
     return this.delete(`${ADMIN}/facilities/reservations/${id}`);
@@ -610,11 +618,15 @@ export default {
   deleteAdminLogistic(uId) {
     return this.delete(`${ADMIN}/logistics/${uId}`);
   },
-  // Still the resident endpoints; A4 replaces them with /admin/logistics/{uid}/pickup|return.
-  pickupLogistic(uId, data) {
-    return this.post(`/api/v1/logistics/${uId}/pickup`, data);
+  // Manual pickup: who picked it up plus a PNG signature (both required).
+  pickupLogistic(uId, pickedupBy, signature) {
+    const formData = new FormData();
+    formData.append('pickedupBy', pickedupBy);
+    formData.append('signature', signature, 'signature.png');
+    return this.post(`${ADMIN}/logistics/${uId}/pickup`, formData);
   },
-  returnLogistic(uId, data) {
-    return this.post(`/api/v1/logistics/${uId}/return`, data);
+  // Only unclaimed packages can be returned (409 otherwise).
+  returnLogistic(uId, reason) {
+    return this.post(`${ADMIN}/logistics/${uId}/return`, { reason });
   },
 };

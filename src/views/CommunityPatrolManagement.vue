@@ -143,6 +143,9 @@
                       <tr v-if="!patrolTasks.length">
                         <td colspan="7" class="text-center text-muted">目前尚無巡邏任務資料。</td>
                       </tr>
+                      <tr v-if="patrolTaskTotal > patrolTasks.length">
+                        <td colspan="7" class="text-center text-muted small">只顯示前 {{ patrolTasks.length }} 筆（共 {{ patrolTaskTotal }} 筆），請用日期或人員篩選。</td>
+                      </tr>
                       <tr v-for="task in patrolTasks" :key="task.seqNumber + task.person">
                         <td>{{ task.patrolDate }}</td>
                         <td>{{ task.seqNumber }}</td>
@@ -181,6 +184,9 @@
                     <tbody>
                       <tr v-if="!patrolRecords.length">
                         <td colspan="7" class="text-center text-muted">目前尚無巡邏統計資料。</td>
+                      </tr>
+                      <tr v-if="patrolRecordTotal > patrolRecords.length">
+                        <td colspan="7" class="text-center text-muted small">只顯示最新 {{ patrolRecords.length }} 筆（共 {{ patrolRecordTotal }} 筆）。</td>
                       </tr>
                       <tr v-for="record in patrolRecords" :key="record.generatedAt + record.person">
                         <td>{{ record.generatedAt }}</td>
@@ -276,6 +282,7 @@
 import AdminPageHeader from "../components/AdminPageHeader.vue";
 import CrudDesignPanel from "../components/CrudDesignPanel.vue";
 import { patrolRules, patrolStatsCards } from "../mock/communityAdmin";
+import { formatTaipeiDateTime, todayTaipeiDate } from "../utils/datetime";
 import api from "../plugins/api";
 
 export default {
@@ -295,9 +302,11 @@ export default {
       patrolRules: [...patrolRules],
       patrolStatsCards: patrolStatsCards.map((item) => ({ ...item })),
       patrolTasks: [],
+      patrolTaskTotal: 0,
+      patrolRecordTotal: 0,
       taskFilterClassName: "",
       taskFilterPatrolUid: "",
-      taskFilterDate: "",
+      taskFilterDate: todayTaipeiDate(),
       patrolCrudFields: [
         { key: "lineName", label: "動線名稱", required: true },
         {
@@ -407,7 +416,7 @@ export default {
     // ====== 巡邏動線 ======
     async fetchPatrolLines() {
       try {
-        const res = await api.getPatrolLines({ page: 1, pageSize: 999 });
+        const res = await api.getPatrolLines({ page: 1, pageSize: 1000 });
         const items = this.extractList(res);
         this.patrolLines = items.map((item) => this.apiToPatrolLine(item));
       } catch (error) {
@@ -568,7 +577,7 @@ export default {
     },
     async fetchPatrolManagements() {
       try {
-        const res = await api.getPatrolManagements({ page: 1, pageSize: 999 });
+        const res = await api.getPatrolManagements({ page: 1, pageSize: 1000 });
         this.patrolManagements = this.extractList(res);
       } catch (error) {
         console.error("讀取巡邏排程 API 失敗", error);
@@ -577,7 +586,7 @@ export default {
     },
     async fetchPatrolPersons() {
       try {
-        const res = await api.getPatrolPersons({ page: 1, pageSize: 999 });
+        const res = await api.getPatrolPersons({ page: 1, pageSize: 1000 });
         const items = this.extractList(res);
         this.patrolPersons = items.map((item) => this.apiToPatrolPerson(item));
         this.syncPersonFieldOptions();
@@ -715,6 +724,14 @@ export default {
       };
       return map[status] || { text: status || "-", badge: "badge-secondary" };
     },
+    // UTC timestamp -> Taiwan "yyyy-MM-dd HH:mm"; a date-only value is shown as-is.
+    toTaipeiText(value) {
+      if (!value) {
+        return "-";
+      }
+      return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : formatTaipeiDateTime(value, String(value));
+    },
+    // Task startTime/endTime are Taiwan time with +08:00, so the clock part is used as-is.
     toHHMM(value) {
       if (!value) {
         return "-";
@@ -740,7 +757,8 @@ export default {
     },
     async fetchPatrolTasks() {
       try {
-        const params = { page: 1, pageSize: 999 };
+        // Tasks and statistics allow at most 100 per page.
+        const params = { page: 1, pageSize: 100 };
         if (this.taskFilterDate) {
           params.date = this.taskFilterDate;
         }
@@ -748,6 +766,7 @@ export default {
           params.patrolUid = this.taskFilterPatrolUid;
         }
         const res = await api.getPatrolTasks(params);
+        this.patrolTaskTotal = res && res.meta && Number.isFinite(res.meta.total) ? res.meta.total : 0;
         let items = this.extractList(res).map((item) => this.apiToPatrolTask(item));
         if (this.taskFilterClassName) {
           items = items.filter((item) => item.className === this.taskFilterClassName);
@@ -764,7 +783,7 @@ export default {
       const missed = item.missedCount ?? item.missed ?? Math.max(expected - checked, 0);
       const meta = this.patrolTaskStatusMeta(item.status || item.patrolStatus);
       return {
-        generatedAt: item.generatedAt || item.statisticDate || item.createdAt || "-",
+        generatedAt: this.toTaipeiText(item.generatedAt || item.statisticDate || item.createdAt),
         person: item.patrolPersonName || item.personName || "-",
         lineName: item.patrolLineName || item.lineName || "-",
         expected,
@@ -776,8 +795,9 @@ export default {
     },
     async fetchPatrolStatistics() {
       try {
-        const res = await api.getPatrolStatistics({ page: 1, pageSize: 999 });
+        const res = await api.getPatrolStatistics({ page: 1, pageSize: 100 });
         const items = this.extractList(res);
+        this.patrolRecordTotal = res && res.meta && Number.isFinite(res.meta.total) ? res.meta.total : items.length;
         this.patrolRecords = items.map((item) => this.apiToPatrolStatistic(item));
       } catch (error) {
         console.error("讀取巡邏統計 API 失敗", error);
@@ -788,7 +808,7 @@ export default {
     // ====== 巡邏點 ======
     async fetchPatrolPoints() {
       try {
-        const res = await api.getPatrolPoints({ page: 1, pageSize: 999 });
+        const res = await api.getPatrolPoints({ page: 1, pageSize: 1000 });
         const items = this.extractList(res);
         this.patrolPoints = items.map((item) => this.apiToPatrolPoint(item));
         this.syncPointFieldOptions();
@@ -877,7 +897,7 @@ export default {
     // ====== 班別 ======
     async fetchPatrolClasses() {
       try {
-        const res = await api.getPatrolClasses({ page: 1, pageSize: 999 });
+        const res = await api.getPatrolClasses({ page: 1, pageSize: 1000 });
         const items = this.extractList(res);
         this.patrolClasses = items.map((item) => this.apiToPatrolClass(item));
         this.syncClassFieldOptions();

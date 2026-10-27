@@ -36,13 +36,9 @@
                   <div class="col-md-4">
                     <div class="form-group">
                       <label>公約類別</label>
-                      <select class="form-control" v-model="ruleFilterType">
-                        <option>全部</option>
-                        <option>一般</option>
-                        <option>活動</option>
-                        <option>維修保養</option>
-                        <option>會議</option>
-                        <option>系統</option>
+                      <select class="form-control" v-model="ruleFilterTypeId">
+                        <option value="">全部</option>
+                        <option v-for="t in ruleTypes" :key="t.id" :value="String(t.id)">{{ t.name }}{{ t.isActive ? '' : '（停用）' }}</option>
                       </select>
                     </div>
                   </div>
@@ -128,7 +124,7 @@
                           <strong class="d-block">{{ item.title }}</strong>
                           <span class="text-muted text-sm">更新時間：{{ item.updatedAt }}</span>
                         </td>
-                        <td>{{ item.publishWindow }}</td>
+                        <td class="text-nowrap">{{ item.publishWindow }}</td>
                         <td>
                           <span
                             v-for="attachment in item.attachments"
@@ -213,7 +209,7 @@
         </div>
       </div>
     </section>
-    <rule-types-modal :show="ruleTypesOpen" @close="ruleTypesOpen = false" />
+    <rule-types-modal :show="ruleTypesOpen" @close="ruleTypesOpen = false" @changed="loadRuleTypes" />
   </div>
 </template>
 
@@ -229,6 +225,7 @@ import {
 } from "../mock/communityAdmin";
 import api from '../plugins/api';
 import { buildRuleFilePayload } from '../utils/ruleFilePayload';
+import { formatTaipeiDateTime, toTaipeiInputValue, taipeiInputToUtcIso } from '../utils/datetime';
 
 function readFileField(file, keys) {
   const normalizedKeyMap = Object.keys(file || {}).reduce((result, key) => {
@@ -271,7 +268,8 @@ export default {
       ruleStats: ruleStats.map((item) => ({ ...item })),
       ruleWorkflow: [...ruleWorkflow],
       ruleNextSerial: this.ruleItems?.length > 0 ? this.ruleItems.length + 1 : 1,
-      ruleFilterType: "全部",
+      ruleFilterTypeId: "",
+      ruleTypes: [],
       ruleFilterStatus: "全部",
       ruleFilterKeyword: "",
       ruleFilterStartDate: "",
@@ -279,11 +277,12 @@ export default {
       ruleCrudFields: [
         { key: "uId", label: "公約編號", placeholder: "留空自動產生", readonlyOnEdit: true },
         {
-          key: "type",
+          key: "ruleTypeId",
+          apiField: "ruleTypeId",
           label: "公約類別",
           type: "select",
           required: true,
-          options: ["一般", "活動", "維修保養", "會議", "系統"],
+          options: [],
         },
         { key: "title", label: "公約標題", required: true, fullWidth: true },
         { key: "startAt", label: "刊登開始時間", type: "datetime-local", required: true },
@@ -306,10 +305,19 @@ export default {
           required: true,
           options: ["上架中", "排程上架", "下架"],
         },
+        {
+          key: "notifyOnUpdate",
+          label: "儲存後通知住戶",
+          type: "select",
+          options: ["否", "是"],
+          default: "否",
+          placeholder: "",
+        },
       ],
     };
   },
   async created() {
+    await this.loadRuleTypes();
     await this.fetchRuleList();
     this.syncRuleStats();
   },
@@ -334,12 +342,32 @@ export default {
       }
       panel.openView(item);
     },
+    // Types for the filter and the form. Inactive types can't be used for new rules.
+    async loadRuleTypes() {
+      try {
+        const res = await api.getRuleTypes();
+        this.ruleTypes = Array.isArray(res.data) ? res.data : [];
+      } catch (e) {
+        this.ruleTypes = [];
+      }
+      const field = this.ruleCrudFields.find((f) => f.key === "ruleTypeId");
+      if (field) {
+        field.options = this.ruleTypes.map((t) => ({ value: String(t.id), label: t.isActive ? t.name : `${t.name}（停用）` }));
+      }
+    },
+    ruleTypeName(id) {
+      const type = this.ruleTypes.find((t) => String(t.id) === String(id));
+      return type ? type.name : "";
+    },
     async fetchRuleList() {
       try {
+        // Rules are a lookup-style list: up to 1000 in one request.
         var param = {
           page: 1,
-          pageSize: 999,
-          type: this.ruleFilterType && this.ruleFilterType !== "全部" ? this.ruleFilterType : null,
+          pageSize: 1000,
+          ruleTypeId: this.ruleFilterTypeId || null,
+          // the old LegacyMode filtered by the type name
+          type: this.ruleFilterTypeId ? this.ruleTypeName(this.ruleFilterTypeId) : null,
           keyword: this.ruleFilterKeyword ? this.ruleFilterKeyword : null,
         };
         const res = await api.getRules(param);
@@ -443,17 +471,21 @@ export default {
         uploaded: true,
       })).filter((file) => file.fileName);
       const attachments = attachmentFiles.map((file) => file.fileName);
+      const matchedType = this.ruleTypes.find((t) => t.name === apiItem.type);
+      const ruleTypeId = apiItem.ruleTypeId ?? (matchedType ? matchedType.id : "");
       return {
         uId: apiItem.uId,
         type: apiItem.type,
+        ruleTypeId: ruleTypeId === "" || ruleTypeId === null ? "" : String(ruleTypeId),
         title: apiItem.title,
-        startAt: apiItem.startAt,
-        endAt: apiItem.endAt,
-        publishWindow: `${apiItem.startAt || ''} ~ ${apiItem.endAt || ''}`,
+        startAt: toTaipeiInputValue(apiItem.startAt),
+        endAt: toTaipeiInputValue(apiItem.endAt),
+        publishWindow: `${formatTaipeiDateTime(apiItem.startAt, '-')} ~ ${formatTaipeiDateTime(apiItem.endAt, '-')}`,
         attachments,
         attachmentsText: attachmentFiles,
         visitCount: apiItem.visitCount || 0,
-        updatedAt: apiItem.updatedAt,
+        updatedAt: formatTaipeiDateTime(apiItem.updatedAt, '-'),
+        notifyOnUpdate: "否",
         publishText: apiItem.isPublic ? '上架中' : '下架',
         publishBadge: apiItem.isPublic ? 'badge-success' : 'badge-secondary',
       };
@@ -471,12 +503,16 @@ export default {
 
       return {
         uId: item.uId || null,
-        type: item.type,
+        ruleTypeId: item.ruleTypeId ? Number(item.ruleTypeId) : null,
+        // still required for one version; the backend replaces it with the type name
+        type: this.ruleTypeName(item.ruleTypeId) || item.type || '',
         title: item.title,
         content: item.content || '',
         isPublic: item.publishText === '上架中',
-        startAt: moment(item.startAt).format("YYYY-MM-DDTHH:mm:ss"),
-        endAt: moment(item.endAt).format("YYYY-MM-DDTHH:mm:ss"),
+        startAt: taipeiInputToUtcIso(item.startAt),
+        endAt: taipeiInputToUtcIso(item.endAt),
+        // true + public: clears read marks and pushes to every resident
+        notifyOnUpdate: item.notifyOnUpdate === '是',
         files,
       };
     },

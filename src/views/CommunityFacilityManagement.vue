@@ -135,6 +135,29 @@
               <div class="card-header">
                 <h3 class="card-title">預約審核與使用狀態</h3>
               </div>
+              <form class="card-body pb-0 form-row align-items-end" @submit.prevent="searchReservations">
+                <div class="col-md-3 mb-2">
+                  <label for="rv-status" class="small text-muted mb-1">狀態</label>
+                  <select id="rv-status" v-model="reservationFilter.status" class="form-control form-control-sm" @change="searchReservations">
+                    <option value="">全部</option>
+                    <option v-for="(label, value) in reservationStatusLabels" :key="value" :value="value">{{ label }}</option>
+                  </select>
+                </div>
+                <div class="col-md-3 mb-2">
+                  <label for="rv-facility" class="small text-muted mb-1">公設</label>
+                  <select id="rv-facility" v-model="reservationFilter.facilityId" class="form-control form-control-sm" @change="searchReservations">
+                    <option value="">全部</option>
+                    <option v-for="f in facilityItems" :key="f.id" :value="String(f.id)">{{ f.name }}</option>
+                  </select>
+                </div>
+                <div class="col-md-4 mb-2">
+                  <label for="rv-keyword" class="small text-muted mb-1">戶別／聯絡人</label>
+                  <input id="rv-keyword" v-model.trim="reservationFilter.keyword" type="search" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-2 mb-2">
+                  <button type="submit" class="btn btn-sm btn-info btn-block">查詢</button>
+                </div>
+              </form>
               <div class="card-body p-0">
                 <div class="table-responsive">
                   <table class="table table-striped mb-0">
@@ -156,16 +179,24 @@
                         <td>{{ item.facilityName }}</td>
                         <td>{{ item.householdUid }}</td>
                         <td>{{ item.contactName }}</td>
-                        <td>{{ item.timeRange }}</td>
-                        <td><span :class="['badge', item.statusBadge]">{{ item.statusText }}</span></td>
+                        <td class="text-nowrap">{{ item.timeRange }}</td>
+                        <td><span :class="['badge', item.statusBadge]">{{ item.statusLabel }}</span></td>
                         <td>{{ item.checkInText }}</td>
-                        <td class="table-actions">
-                          <button v-if="$can('facility:edit')" type="button" class="btn btn-default btn-sm" @click="approveReservation(item)">審核通過</button>
-                          <button v-if="$can('facility:edit')" type="button" class="btn btn-default btn-sm" @click="cancelReservation(item)">取消</button>
+                        <td class="table-actions text-nowrap">
+                          <template v-if="$can('facility:edit') && item.statusText === 'pending'">
+                            <button type="button" class="btn btn-success btn-sm" @click="approveReservation(item)">核准</button>
+                            <button type="button" class="btn btn-outline-danger btn-sm" @click="openReject(item)">駁回…</button>
+                          </template>
                         </td>
+                      </tr>
+                      <tr v-if="!facilityReservations.length">
+                        <td colspan="8" class="text-center text-muted">沒有符合條件的預約</td>
                       </tr>
                     </tbody>
                   </table>
+                </div>
+                <div class="px-3 pt-2">
+                  <admin-pagination v-model:page="reservationPage" v-model:page-size="reservationPageSize" :total="reservationTotal" @change="fetchReservations" />
                 </div>
               </div>
             </div>
@@ -221,12 +252,41 @@
         </div>
       </div>
     </section>
+
+    <app-modal :show="reject.open" title="駁回預約" @close="reject.open = false">
+      <form id="reject-form" novalidate @submit.prevent="submitReject">
+        <p v-if="reject.item" class="mb-3">
+          {{ reject.item.facilityName }}・{{ reject.item.householdUid }}・{{ reject.item.timeRange }}
+        </p>
+        <label for="reject-reason">駁回原因 <span class="text-danger">*</span></label>
+        <textarea id="reject-reason" v-model.trim="reject.reason" rows="3" maxlength="500" class="form-control" :class="{ 'is-invalid': reject.errors.reason }"></textarea>
+        <div v-if="reject.errors.reason" class="invalid-feedback">{{ reject.errors.reason }}</div>
+        <small v-else class="form-text text-muted">會通知住戶。</small>
+        <div v-if="reject.error" class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ reject.error }}</div>
+      </form>
+      <template #footer>
+        <button type="button" class="btn btn-default" @click="reject.open = false">取消</button>
+        <button type="submit" form="reject-form" class="btn btn-danger" :disabled="reject.saving">確認駁回</button>
+      </template>
+    </app-modal>
   </div>
 </template>
 
 <script>
 import AdminPageHeader from "../components/AdminPageHeader.vue";
 import CrudDesignPanel from "../components/CrudDesignPanel.vue";
+import AdminPagination from "../components/AdminPagination.vue";
+import AppModal from "../components/AppModal.vue";
+import { formatTaipeiDateTime } from "../utils/datetime";
+
+const RESERVATION_STATUS_LABELS = {
+  pending: "待審核",
+  approved: "已核准",
+  rejected: "已駁回",
+  checked_in: "已入場",
+  completed: "已完成",
+  cancelled: "已取消",
+};
 import {
   facilityBlacklist,
   facilityRules,
@@ -244,9 +304,17 @@ export default {
   components: {
     AdminPageHeader,
     CrudDesignPanel,
+    AdminPagination,
+    AppModal,
   },
   data() {
     return {
+      reservationStatusLabels: RESERVATION_STATUS_LABELS,
+      reservationFilter: { status: "pending", facilityId: "", keyword: "" },
+      reservationPage: 1,
+      reservationPageSize: 20,
+      reservationTotal: 0,
+      reject: { open: false, item: null, reason: "", errors: {}, error: "", saving: false },
       facilityBlacklist: facilityBlacklist.map((item) => ({ ...item })),
       facilityItems: [],
       facilityReservations: [],
@@ -292,22 +360,40 @@ export default {
       return [];
     },
     async fetchFacilityData() {
+      await Promise.all([this.fetchFacilities(), this.fetchReservations()]);
+    },
+    // Facilities are a lookup list: up to 1000 in one request.
+    async fetchFacilities() {
       try {
-        const [facilityRes, reservationRes] = await Promise.all([
-          api.getFacilities({ page: 1, pageSize: 999 }),
-          api.getFacilityReservations({ page: 1, pageSize: 999 }),
-        ]);
-        const facilities = this.extractList(facilityRes);
-        const reservations = this.extractList(reservationRes);
-
-        this.facilityItems = facilities.map((item) => this.apiToFacilityItem(item));
-        this.facilityReservations = reservations.map((item) => this.apiToReservationItem(item));
+        const facilityRes = await api.getFacilities({ page: 1, pageSize: 1000 });
+        this.facilityItems = this.extractList(facilityRes).map((item) => this.apiToFacilityItem(item));
       } catch (error) {
         console.error("讀取公設 API 失敗", error);
         this.facilityItems = [];
-        this.facilityReservations = [];
         this.facilityError = '讀取公設資料失敗：' + api.getErrorMessage(error);
       }
+    },
+    async fetchReservations() {
+      try {
+        const params = { page: this.reservationPage, pageSize: this.reservationPageSize };
+        if (this.reservationFilter.status) params.status = this.reservationFilter.status;
+        if (this.reservationFilter.facilityId) params.facilityId = this.reservationFilter.facilityId;
+        if (this.reservationFilter.keyword) params.keyword = this.reservationFilter.keyword;
+        const res = await api.getFacilityReservations(params);
+        const reservations = this.extractList(res);
+        this.facilityReservations = reservations.map((item) => this.apiToReservationItem(item));
+        this.reservationTotal = res && res.meta && Number.isFinite(res.meta.total) ? res.meta.total : reservations.length;
+      } catch (error) {
+        console.error("讀取預約 API 失敗", error);
+        this.facilityReservations = [];
+        this.reservationTotal = 0;
+        this.facilityError = '讀取預約資料失敗：' + api.getErrorMessage(error);
+      }
+      this.syncFacilityStats();
+    },
+    searchReservations() {
+      this.reservationPage = 1;
+      this.fetchReservations();
     },
     openFacilityCrud(mode, item) {
       const panel = this.$refs.facilityCrudPanel;
@@ -373,20 +459,37 @@ export default {
         alert('刪除公設失敗：' + api.getErrorMessage(error));
       }
     },
-    async approveReservation(item) {
-      try {
-        await api.updateFacilityReservation(item.reservationUid, this.toReservationApiPayload(item, "approved"));
-        await this.fetchFacilityData();
-      } catch (error) {
-        alert('審核預約失敗：' + api.getErrorMessage(error));
-      }
+    // Status changes only through approve / reject; both notify the resident.
+    approveReservation(item) {
+      confirm(`確定要核准 ${item.householdUid} 的「${item.facilityName}」預約嗎？會通知住戶。`, async () => {
+        try {
+          await api.approveFacilityReservation(item.reservationUid);
+          await this.fetchReservations();
+        } catch (error) {
+          alert('核准預約失敗：' + api.getErrorMessage(error));
+          this.fetchReservations();
+        }
+      });
     },
-    async cancelReservation(item) {
+    openReject(item) {
+      this.reject = { open: true, item, reason: "", errors: {}, error: "", saving: false };
+    },
+    async submitReject() {
+      if (!this.reject.reason) {
+        this.reject.errors = { reason: "請輸入駁回原因" };
+        return;
+      }
+      this.reject.saving = true;
+      this.reject.error = "";
       try {
-        await api.updateFacilityReservation(item.reservationUid, this.toReservationApiPayload(item, "cancelled"));
-        await this.fetchFacilityData();
+        await api.rejectFacilityReservation(this.reject.item.reservationUid, this.reject.reason);
+        this.reject.open = false;
+        await this.fetchReservations();
       } catch (error) {
-        alert('取消預約失敗：' + api.getErrorMessage(error));
+        this.reject.errors = api.getFieldErrors(error);
+        this.reject.error = '駁回失敗：' + api.getErrorMessage(error);
+      } finally {
+        this.reject.saving = false;
       }
     },
     apiToFacilityItem(item) {
@@ -413,6 +516,7 @@ export default {
         checked_in: "badge-success",
         completed: "badge-success",
         cancelled: "badge-secondary",
+        rejected: "badge-danger",
       };
       return {
         reservationUid: item.reservationUid,
@@ -423,23 +527,21 @@ export default {
         contactPhone: item.contactPhone,
         startedAt: item.startedAt,
         endAt: item.endAt,
-        timeRange: `${item.startedAt || ""} ~ ${item.endAt || ""}`,
+        timeRange: this.reservationTimeRange(item.startedAt, item.endAt),
         statusText,
+        statusLabel: RESERVATION_STATUS_LABELS[statusText] || statusText,
         statusBadge: statusMap[statusText] || "badge-secondary",
         checkInText: item.checkinCode || "-",
       };
     },
-    toReservationApiPayload(item, status) {
-      return {
-        reservationUid: item.reservationUid,
-        facilityId: item.facilityId,
-        householdUid: item.householdUid,
-        contactName: item.contactName,
-        contactPhone: item.contactPhone,
-        startedAt: item.startedAt,
-        endAt: item.endAt,
-        status,
-      };
+    // "2026-11-01 14:00 ~ 16:00" in Taiwan time
+    reservationTimeRange(startedAt, endAt) {
+      const start = formatTaipeiDateTime(startedAt);
+      const end = formatTaipeiDateTime(endAt);
+      if (!start) {
+        return "-";
+      }
+      return start.slice(0, 10) === end.slice(0, 10) ? `${start} ~ ${end.slice(11)}` : `${start} ~ ${end}`;
     },
     toFacilityApiPayload(payload, fixedId) {
       return {

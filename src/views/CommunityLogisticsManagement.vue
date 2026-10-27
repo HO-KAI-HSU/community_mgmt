@@ -40,14 +40,14 @@
                         class="form-control"
                         v-model="searchHouseholdUid"
                         placeholder="例如 1_A9_3"
-                        @keyup.enter="fetchLogisticsList"
+                        @keyup.enter="searchLogistics"
                       />
                     </div>
                   </div>
                   <div class="col-md-3">
                     <div class="form-group">
                       <label>狀態</label>
-                      <select class="form-control" v-model="searchStatus" @change="fetchLogisticsList">
+                      <select class="form-control" v-model="searchStatus" @change="searchLogistics">
                         <option value="">全部狀態</option>
                         <option v-for="opt in logisticsStatusOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
                       </select>
@@ -61,12 +61,12 @@
                         class="form-control"
                         v-model="searchKeyword"
                         placeholder="品項 / 物流業者 / 條碼"
-                        @keyup.enter="fetchLogisticsList"
+                        @keyup.enter="searchLogistics"
                       />
                     </div>
                   </div>
                   <div class="col-md-3 d-flex align-items-end">
-                    <button type="button" class="btn btn-info btn-block" @click="fetchLogisticsList">查詢郵務</button>
+                    <button type="button" class="btn btn-info btn-block" @click="searchLogistics">查詢郵務</button>
                   </div>
                 </div>
               </div>
@@ -140,9 +140,9 @@
                           </div>
                           <span v-else class="text-muted text-sm">無圖片</span>
                         </td>
-                        <td>
-                          <div>{{ item.arrivedAt }}</div>
-                          <span class="text-muted text-sm">截止：{{ item.deadlineAt }}</span>
+                        <td class="text-nowrap">
+                          <div>{{ displayTime(item.arrivedAt) }}</div>
+                          <span class="text-muted text-sm">截止：{{ displayTime(item.deadlineAt) }}</span>
                         </td>
                         <td><span :class="['badge', item.notifyBadge]">{{ item.notifyText }}</span></td>
                         <td><span :class="['badge', item.statusBadge]">{{ item.statusText }}</span></td>
@@ -162,16 +162,19 @@
                             v-if="$can('logistics:edit')"
                             type="button"
                             class="btn btn-warning btn-sm"
-                            :disabled="item.rawStatus === 'returned' || item.rawStatus === 'picked-up'"
+                            :disabled="item.rawStatus !== 'arrival' && item.rawStatus !== 'overdue'"
                             @click="returnLogistics(item)"
                           >
-                            退回
+                            退件
                           </button>
                           <button v-if="$can('logistics:edit')" type="button" class="btn btn-default btn-sm" @click="openLogisticsCrud('delete', item)">刪除</button>
                         </td>
                       </tr>
                     </tbody>
                   </table>
+                </div>
+                <div class="px-3 pt-2">
+                  <admin-pagination v-model:page="page" v-model:page-size="pageSize" :total="total" @change="fetchLogisticsList" />
                 </div>
               </div>
             </div>
@@ -260,13 +263,57 @@
         </div>
       </div>
     </section>
+
+    <app-modal :show="pickup.open" title="包裹簽收" @close="pickup.open = false">
+      <form id="pickup-form" novalidate @submit.prevent="submitPickup">
+        <p v-if="pickup.item" class="mb-3">
+          <strong>{{ pickup.item.itemName }}</strong>（{{ pickup.item.householdUid }}）
+        </p>
+        <div class="form-group">
+          <label for="pickup-by">取件人 <span class="text-danger">*</span></label>
+          <input id="pickup-by" v-model.trim="pickup.pickedupBy" type="text" maxlength="50" class="form-control" :class="{ 'is-invalid': pickup.errors.pickedupBy }" />
+          <div v-if="pickup.errors.pickedupBy" class="invalid-feedback">{{ pickup.errors.pickedupBy }}</div>
+        </div>
+        <div class="form-group mb-0">
+          <span class="d-block mb-1">取件人簽名 <span class="text-danger">*</span></span>
+          <signature-pad v-if="pickup.open" ref="signaturePad" />
+          <div v-if="pickup.errors.signature" class="invalid-feedback d-block">{{ pickup.errors.signature }}</div>
+        </div>
+        <div v-if="pickup.error" class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ pickup.error }}</div>
+      </form>
+      <template #footer>
+        <button type="button" class="btn btn-default" @click="pickup.open = false">取消</button>
+        <button type="submit" form="pickup-form" class="btn btn-success" :disabled="pickup.saving">確認簽收</button>
+      </template>
+    </app-modal>
+
+    <app-modal :show="returning.open" title="登記退件" @close="returning.open = false">
+      <form id="return-form" novalidate @submit.prevent="submitReturn">
+        <p v-if="returning.item" class="mb-3">
+          <strong>{{ returning.item.itemName }}</strong>（{{ returning.item.householdUid }}）
+        </p>
+        <label for="return-reason">退件原因 <span class="text-danger">*</span></label>
+        <textarea id="return-reason" v-model.trim="returning.reason" rows="3" maxlength="500" class="form-control" :class="{ 'is-invalid': returning.errors.reason }"></textarea>
+        <div v-if="returning.errors.reason" class="invalid-feedback">{{ returning.errors.reason }}</div>
+        <small v-else class="form-text text-muted">原因會附加在備註，並通知該戶。</small>
+        <div v-if="returning.error" class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ returning.error }}</div>
+      </form>
+      <template #footer>
+        <button type="button" class="btn btn-default" @click="returning.open = false">取消</button>
+        <button type="submit" form="return-form" class="btn btn-warning" :disabled="returning.saving">確認退件</button>
+      </template>
+    </app-modal>
   </div>
 </template>
 
 <script>
 import AdminPageHeader from "../components/AdminPageHeader.vue";
 import CrudDesignPanel from "../components/CrudDesignPanel.vue";
+import AdminPagination from "../components/AdminPagination.vue";
+import AppModal from "../components/AppModal.vue";
+import SignaturePad from "../components/SignaturePad.vue";
 import { buildRuleFilePayload } from "../utils/ruleFilePayload";
+import { toTaipeiInputValue, taipeiInputToUtcIso } from "../utils/datetime";
 import {
   logisticsFieldHighlights,
   logisticsStats,
@@ -393,9 +440,17 @@ export default {
   components: {
     AdminPageHeader,
     CrudDesignPanel,
+    AdminPagination,
+    AppModal,
+    SignaturePad,
   },
   data() {
     return {
+      page: 1,
+      pageSize: 20,
+      total: 0,
+      pickup: { open: false, item: null, pickedupBy: "", errors: {}, error: "", saving: false },
+      returning: { open: false, item: null, reason: "", errors: {}, error: "", saving: false },
       logisticsFieldHighlights: [...logisticsFieldHighlights],
       logisticsItems: [],
       logisticsStats: logisticsStats.map((item) => ({ ...item })),
@@ -463,8 +518,8 @@ export default {
     async fetchLogisticsList() {
       try {
         const params = {
-          page: 1,
-          pageSize: 999,
+          page: this.page,
+          pageSize: this.pageSize,
         };
         if (this.searchStatus) {
           params.status = this.searchStatus;
@@ -476,11 +531,17 @@ export default {
         const res = await api.getAdminLogistics(params);
         const items = this.extractList(res);
         this.logisticsItems = items.map((item) => this.apiToLogisticsItem(item));
+        this.total = res && res.meta && Number.isFinite(res.meta.total) ? res.meta.total : items.length;
       } catch (error) {
         console.error("讀取郵務 API 失敗", error);
         this.logisticsItems = [];
+        this.total = 0;
       }
       this.syncLogisticsStats();
+    },
+    searchLogistics() {
+      this.page = 1;
+      this.fetchLogisticsList();
     },
     viewLogistics(item) {
       this.selectedLogistics = item;
@@ -549,28 +610,59 @@ export default {
         alert('刪除郵務失敗：' + api.getErrorMessage(error));
       }
     },
-    async pickupLogistics(item) {
-      const pickedupBy = window.prompt("請輸入取件人姓名", item.householdUid || "");
-      if (pickedupBy === null) {
+    // "2026-10-27T10:30" (Taiwan) -> "2026-10-27 10:30"
+    displayTime(value) {
+      return value && value !== "-" ? String(value).replace("T", " ") : "-";
+    },
+    pickupLogistics(item) {
+      this.pickup = { open: true, item, pickedupBy: "", errors: {}, error: "", saving: false };
+    },
+    async submitPickup() {
+      const pad = this.$refs.signaturePad;
+      const errors = {};
+      if (!this.pickup.pickedupBy) {
+        errors.pickedupBy = "請輸入取件人";
+      }
+      if (!pad || pad.isEmpty()) {
+        errors.signature = "請取件人簽名";
+      }
+      this.pickup.errors = errors;
+      if (Object.keys(errors).length) {
         return;
       }
+      this.pickup.saving = true;
+      this.pickup.error = "";
       try {
-        await api.pickupLogistic(item.uid, { pickedupBy });
+        const signature = await pad.toBlob();
+        await api.pickupLogistic(this.pickup.item.uid, this.pickup.pickedupBy, signature);
+        this.pickup.open = false;
         await this.fetchLogisticsList();
       } catch (error) {
-        alert('簽收失敗：' + api.getErrorMessage(error));
+        this.pickup.errors = api.getFieldErrors(error);
+        this.pickup.error = "簽收失敗：" + api.getErrorMessage(error);
+      } finally {
+        this.pickup.saving = false;
       }
     },
-    async returnLogistics(item) {
-      const note = window.prompt("請輸入退回原因（可留空）", "");
-      if (note === null) {
+    returnLogistics(item) {
+      this.returning = { open: true, item, reason: "", errors: {}, error: "", saving: false };
+    },
+    async submitReturn() {
+      if (!this.returning.reason) {
+        this.returning.errors = { reason: "請輸入退件原因" };
         return;
       }
+      this.returning.saving = true;
+      this.returning.error = "";
       try {
-        await api.returnLogistic(item.uid, { note });
+        await api.returnLogistic(this.returning.item.uid, this.returning.reason);
+        this.returning.open = false;
         await this.fetchLogisticsList();
       } catch (error) {
-        alert('退回失敗：' + api.getErrorMessage(error));
+        this.returning.errors = api.getFieldErrors(error);
+        this.returning.error = "退件失敗：" + api.getErrorMessage(error);
+      } finally {
+        this.returning.saving = false;
       }
     },
     apiToLogisticsItem(item) {
@@ -616,8 +708,8 @@ export default {
         trackingNumber: item.trackingNumber || "-",
         address: item.address || "",
         note: item.note || "",
-        arrivedAt: item.arrivedAt || item.createdAt || "-",
-        deadlineAt: item.pickupDeadlineAt || item.deadlineAt || "-",
+        arrivedAt: toTaipeiInputValue(item.arrivedAt || item.createdAt) || "-",
+        deadlineAt: toTaipeiInputValue(item.pickupDeadlineAt || item.deadlineAt) || "-",
         rawStatus,
         statusText,
         statusBadge: logisticsStatusBadgeMap[statusText] || "badge-secondary",
@@ -658,11 +750,12 @@ export default {
         pics,
       };
     },
+    // Taiwan input value -> UTC ISO for the API.
     toDateTimeOrUndefined(value) {
       if (!value || value === "-") {
         return undefined;
       }
-      return value;
+      return taipeiInputToUtcIso(value) || undefined;
     },
     getLogisticsImageUrl(image) {
       if (!image || typeof image !== "object") {
