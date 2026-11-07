@@ -94,6 +94,7 @@
                         <th>動線名稱</th>
                         <th>巡邏點（依序）</th>
                         <th>班別</th>
+                        <th>排班</th>
                         <th>啟用狀態</th>
                         <th>功能</th>
                       </tr>
@@ -103,6 +104,7 @@
                         <td>{{ line.lineName }}</td>
                         <td>{{ line.points || '尚未設定' }}</td>
                         <td>{{ line.classNames }}</td>
+                        <td class="text-nowrap">{{ line.scheduleText }}</td>
                         <td><span :class="['badge', line.isActiveText === '啟用' ? 'badge-success' : 'badge-secondary']">{{ line.isActiveText }}</span></td>
                         <td class="table-actions">
                           <button type="button" class="btn btn-default btn-sm" @click="openPatrolLineCrud('view', line)">查看</button>
@@ -124,7 +126,18 @@
             <div class="card card-info card-outline">
               <div class="card-header">
                 <h3 class="card-title">今日巡邏任務</h3>
+                <div class="card-tools">
+                  <button
+                    v-if="$can('patrol:edit')"
+                    type="button"
+                    class="btn btn-default btn-sm"
+                    :disabled="generatingTasks"
+                    title="排班改完要今天就生效時使用；已產生的任務不會重複"
+                    @click="generateTodayTasks"
+                  >立即產生今日任務</button>
+                </div>
               </div>
+              <div v-if="generateNotice" class="alert alert-info py-1 px-3 mb-0 small rounded-0" role="status">{{ generateNotice }}</div>
               <div class="card-body p-0">
                 <div class="table-responsive">
                   <table class="table table-striped mb-0">
@@ -303,6 +316,8 @@ export default {
       patrolStatsCards: patrolStatsCards.map((item) => ({ ...item })),
       patrolTasks: [],
       patrolTaskTotal: 0,
+      generatingTasks: false,
+      generateNotice: "",
       patrolRecordTotal: 0,
       taskFilterClassName: "",
       taskFilterPatrolUid: "",
@@ -332,6 +347,14 @@ export default {
           type: "select",
           required: false,
           options: [],
+        },
+        {
+          key: "repeatMonthlyText",
+          label: "排班（每月延續：從本月起每月產生任務）",
+          type: "select",
+          required: true,
+          options: ["每月延續", "僅本月"],
+          default: "每月延續",
         },
         {
           key: "isActiveText",
@@ -454,7 +477,7 @@ export default {
         const res = await api.createPatrolLine(this.toPatrolLineApiPayload(payload));
         const newLineId = res.data && res.data.id;
         if (newLineId) {
-          await this.syncPatrolLineClasses(newLineId, classIds, payload.patrolPersonUid);
+          await this.syncPatrolLineClasses(newLineId, classIds, payload.patrolPersonUid, payload.repeatMonthlyText !== "僅本月");
         }
         await this.fetchPatrolManagements();
         await this.fetchPatrolLines();
@@ -483,7 +506,7 @@ export default {
           return;
         }
         await api.updatePatrolLine(original.id, this.toPatrolLineApiPayload(payload, original.id));
-        await this.syncPatrolLineClasses(original.id, classIds, payload.patrolPersonUid);
+        await this.syncPatrolLineClasses(original.id, classIds, payload.patrolPersonUid, payload.repeatMonthlyText !== "僅本月");
         await this.fetchPatrolManagements();
         await this.fetchPatrolLines();
         this.syncPatrolStats();
@@ -523,9 +546,17 @@ export default {
         return cls ? cls.patrolClassName : `#${id}`;
       });
       const patrolPersonUid = classAssignments.length ? classAssignments[0].patrolUid : "";
+      // repeatMonthly: missing (older backend) means monthly.
+      const oneMonth = classAssignments.find((m) => m.repeatMonthly === false);
+      let scheduleText = "—";
+      if (classAssignments.length) {
+        scheduleText = oneMonth ? `僅 ${oneMonth.patrolYear}/${String(oneMonth.patrolMonth).padStart(2, "0")}` : "每月";
+      }
       return {
         id: item.id,
         lineName: item.patrolLineName,
+        scheduleText,
+        repeatMonthlyText: oneMonth ? "僅本月" : "每月延續",
         points: pointNames.join(" -> "),
         pointIds,
         classIds,
@@ -549,30 +580,51 @@ export default {
         patrolLineMapPoints: mapPoints,
       };
     },
-    async syncPatrolLineClasses(lineId, classIds, personUid) {
+    // One schedule per shift: removes unselected shifts, adds new ones from this month (Taiwan),
+    // and updates "每月延續" on the ones kept.
+    async syncPatrolLineClasses(lineId, classIds, personUid, repeatMonthly = true) {
       const desired = (classIds || []).map((id) => Number(id));
       const existing = this.patrolManagements.filter((m) => m.patrolLineId === lineId);
       const toRemove = existing.filter((m) => !desired.includes(m.patrolClassId));
+      const toKeep = existing.filter((m) => desired.includes(m.patrolClassId));
       const toAdd = desired.filter((id) => !existing.some((m) => m.patrolClassId === id));
 
       for (const item of toRemove) {
         await api.deletePatrolManagement(item.id);
       }
-      if (!toAdd.length) {
-        return;
+      for (const item of toKeep) {
+        if ((item.repeatMonthly !== false) !== repeatMonthly) {
+          await api.updatePatrolManagement(item.id, { repeatMonthly });
+        }
       }
-      const now = new Date();
+      const today = todayTaipeiDate();
       for (const classId of toAdd) {
         await api.createPatrolManagement({
           patrolClassId: classId,
           patrolLineId: lineId,
           patrolUid: personUid,
-          patrolYear: now.getFullYear(),
-          patrolMonth: now.getMonth() + 1,
+          patrolYear: Number(today.slice(0, 4)),
+          patrolMonth: Number(today.slice(5, 7)),
           patrolTime: 1,
           daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+          repeatMonthly,
           isActive: true,
         });
+      }
+    },
+    async generateTodayTasks() {
+      this.generatingTasks = true;
+      this.generateNotice = "";
+      try {
+        const res = await api.generatePatrolTasks(todayTaipeiDate());
+        const created = res.data && Number.isFinite(res.data.created) ? res.data.created : 0;
+        this.generateNotice = created ? `已產生 ${created} 筆今日任務` : "今日任務都已產生，沒有新增";
+        await this.fetchPatrolTasks();
+        this.syncPatrolStats();
+      } catch (error) {
+        alert("產生任務失敗：" + api.getErrorMessage(error));
+      } finally {
+        this.generatingTasks = false;
       }
     },
     async fetchPatrolManagements() {

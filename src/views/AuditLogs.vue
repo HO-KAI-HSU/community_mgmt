@@ -41,6 +41,12 @@ export default {
     const tab = this.$route.query.tab === "access" ? "access" : "audit";
     return { tab, opened: { audit: tab === "audit", access: tab === "access" }, modules: [] };
   },
+  watch: {
+    // Back/forward or a link that only changes ?tab= reuses this page.
+    "$route.query.tab"(value) {
+      this.showTab(value === "access" ? "access" : "audit");
+    },
+  },
   async created() {
     try {
       const res = await api.getPermissionModules();
@@ -50,9 +56,12 @@ export default {
     }
   },
   methods: {
-    switchTab(tab) {
+    showTab(tab) {
       this.tab = tab;
       this.opened[tab] = true;
+    },
+    switchTab(tab) {
+      this.showTab(tab);
       this.$router.replace({ query: tab === "access" ? { tab } : {} });
     },
   },

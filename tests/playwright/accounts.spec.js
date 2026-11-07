@@ -166,6 +166,37 @@ test.describe('accounts and roles', () => {
     await expect(page.getByRole('button', { name: '刪除角色' })).toBeEnabled();
   });
 
+  test('a newly created role opens with its own name and saves only its permissions', async ({ page }) => {
+    await page.route(/\/api\/v1\/admin\/staff-accounts\?/, (route) => route.fulfill(ok(staff, { page: 1, pageSize: 20, total: 2 })));
+    await setup(page);
+    // registered after setup() so these mocks win over setup's GET staff-roles
+    let list = roles();
+    const writes = [];
+    await page.route(`${API}/staff-roles`, (route) => {
+      if (route.request().method() === 'POST') {
+        const created = { id: 9, code: 'custom_9', name: route.request().postDataJSON().name, isSystem: false, isEditable: true, accountCount: 0, permissions: [] };
+        list = [...list, created];
+        return route.fulfill(ok(created));
+      }
+      return route.fulfill(ok(list));
+    });
+    await page.route(/\/api\/v1\/admin\/staff-roles\/9/, (route) => {
+      writes.push([route.request().method(), route.request().url().replace(API, ''), route.request().postDataJSON()]);
+      return route.fulfill(ok(list[list.length - 1]));
+    });
+    await page.getByRole('tab', { name: '角色與權限' }).click();
+    await page.getByRole('option', { name: /最高管理者/ }).click();
+
+    await page.getByRole('button', { name: '+ 新增角色' }).click();
+    await page.locator('.modal.show').getByLabel('角色名稱').fill('清潔主管');
+    await page.locator('.modal.show').getByRole('button', { name: '建立' }).click();
+    await expect(page.locator('#role-name')).toHaveValue('清潔主管');
+    await page.getByLabel('社區公告 編輯').check();
+    await page.getByRole('button', { name: '儲存' }).click();
+    await expect.poll(() => writes.length).toBe(1);
+    expect(writes[0]).toEqual(['PUT', '/staff-roles/9/permissions', { permissions: [{ module: 'announcement', view: true, edit: true, export: false }] }]);
+  });
+
   test('change password logs out and returns to login', async ({ page }) => {
     await page.route(/\/api\/v1\/admin\/staff-accounts\?/, (route) => route.fulfill(ok(staff, { page: 1, pageSize: 20, total: 2 })));
     let body = null;

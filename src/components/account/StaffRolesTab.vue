@@ -140,6 +140,7 @@ export default {
       actions: ACTIONS,
       actionLabels: { view: "檢視", edit: "編輯", export: "匯出" },
       selectedId: null,
+      draftRoleId: null, // the role the form below was loaded from
       draftName: "",
       rows: [],
       savedRows: [],
@@ -160,7 +161,8 @@ export default {
       return groupRows(this.rows);
     },
     dirty() {
-      if (!this.selectedRole) {
+      // The form may still hold another role (e.g. right after creating one).
+      if (!this.selectedRole || this.draftRoleId !== this.selectedRole.id) {
         return false;
       }
       return this.draftName !== this.selectedRole.name || !sameMatrix(this.rows, this.savedRows);
@@ -177,8 +179,8 @@ export default {
         if (!keep) {
           this.selectedId = roles[0].id;
         }
-        // Reload the matrix unless the user is in the middle of editing.
-        if (!keep || !this.dirty) {
+        // Reload the form unless the user is editing this same role.
+        if (!keep || this.draftRoleId !== this.selectedId || !this.dirty) {
           this.loadDraft();
         }
       },
@@ -195,6 +197,7 @@ export default {
       if (!role) {
         return;
       }
+      this.draftRoleId = role.id;
       this.draftName = role.name;
       this.rows = buildMatrix(this.modules, role.permissions);
       this.savedRows = this.rows;
@@ -203,6 +206,9 @@ export default {
     },
     selectRole(id) {
       if (id === this.selectedId) {
+        if (this.draftRoleId !== id) {
+          this.loadDraft();
+        }
         return;
       }
       const go = () => {

@@ -69,16 +69,25 @@ export default {
       loadError: "",
     };
   },
+  watch: {
+    // Back/forward or a link that only changes ?tab= reuses this page.
+    "$route.query.tab"(value) {
+      this.showTab(value === "roles" ? "roles" : "accounts");
+    },
+  },
   created() {
     this.loadRoles();
     this.loadModules();
   },
   methods: {
-    switchTab(tab) {
+    showTab(tab) {
       this.tab = tab;
       if (tab === "roles") {
         this.rolesTabOpened = true;
       }
+    },
+    switchTab(tab) {
+      this.showTab(tab);
       this.$router.replace({ query: tab === "roles" ? { tab } : {} });
     },
     async loadRoles() {

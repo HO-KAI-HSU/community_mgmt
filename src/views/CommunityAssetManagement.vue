@@ -64,13 +64,22 @@ export default {
     const tab = TABS[this.$route.query.tab] ? this.$route.query.tab : "assets";
     return { tabs: TABS, tab, opened: { assets: tab === "assets", loans: tab === "loans", lookups: tab === "lookups" }, lookups: lookupStore.state };
   },
+  watch: {
+    // Back/forward or a link that only changes ?tab= reuses this page.
+    "$route.query.tab"(value) {
+      this.showTab(TABS[value] ? value : "assets");
+    },
+  },
   created() {
     lookupStore.load();
   },
   methods: {
-    switchTab(tab) {
+    showTab(tab) {
       this.tab = tab;
       this.opened[tab] = true;
+    },
+    switchTab(tab) {
+      this.showTab(tab);
       this.$router.replace({ query: tab === "assets" ? {} : { tab } });
     },
     refreshLoans() {

@@ -227,7 +227,8 @@ export default {
       this.errors = { ...this.errors, photoKey: "" };
       try {
         const res = await api.uploadAssetPhoto(file);
-        const uploaded = Array.isArray(res.data) ? res.data[0] : null;
+        // The API returns one object for this single-photo upload; accept a list too.
+        const uploaded = Array.isArray(res.data) ? res.data[0] : res.data;
         if (uploaded) {
           this.form.photoKey = uploaded.fileKey;
           this.photoPreview = api.resolveUrl(uploaded.url);

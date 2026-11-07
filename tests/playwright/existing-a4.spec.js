@@ -216,6 +216,51 @@ test.describe('existing pages, new backend mode', () => {
     });
   });
 
+  test('patrol: monthly schedules, one-month option, generate today\'s tasks', async ({ page }) => {
+    const writes = [];
+    let generateBody = null;
+    await page.route(/\/api\/v1\/admin\/patrol\/(\w+)\/list/, (route) => {
+      const kind = route.request().url().match(/patrol\/(\w+)\/list/)[1];
+      const data = {
+        class: [{ id: 1, patrolClassName: '夜班', startTime: '20:00:00', endTime: '08:00:00', isActive: true }],
+        point: [{ id: 5, patrolPointName: '大門', isActive: true }],
+        person: [{ patrolUid: 'P1', patrolName: '陳保全', isActive: true }],
+        line: [
+          { id: 10, patrolLineName: 'B 棟外圍', isActive: true, patrolLineMapPoints: [{ patrolPointId: 5, seqNumber: 1 }] },
+          { id: 11, patrolLineName: '地下室', isActive: true, patrolLineMapPoints: [{ patrolPointId: 5, seqNumber: 1 }] },
+        ],
+        management: [
+          { id: 100, patrolLineId: 10, patrolClassId: 1, patrolUid: 'P1', patrolYear: 2026, patrolMonth: 10, repeatMonthly: true, isActive: true },
+          { id: 101, patrolLineId: 11, patrolClassId: 1, patrolUid: 'P1', patrolYear: 2026, patrolMonth: 11, repeatMonthly: false, isActive: true },
+        ],
+      }[kind] || [];
+      return route.fulfill(ok(data, { page: 1, pageSize: 1000, total: data.length }));
+    });
+    await page.route(/\/api\/v1\/admin\/patrol\/(line|management)\/\d+$/, (route) => {
+      writes.push([route.request().method(), route.request().url().replace(API, ''), route.request().postDataJSON()]);
+      return route.fulfill(ok({}));
+    });
+    await page.route(`${API}/patrol/tasks/generate`, (route) => {
+      generateBody = route.request().postDataJSON();
+      return route.fulfill(ok({ date: taipeiToday(), created: 3 }));
+    });
+    await loginAs(page, '/community/patrol');
+
+    await expect(page.locator('tr', { hasText: 'B 棟外圍' })).toContainText('每月');
+    await expect(page.locator('tr', { hasText: '地下室' })).toContainText('僅 2026/11');
+
+    await page.getByRole('button', { name: '立即產生今日任務' }).click();
+    await expect(page.getByRole('status')).toHaveText('已產生 3 筆今日任務');
+    expect(generateBody).toEqual({ date: taipeiToday() });
+
+    // switch B 棟外圍 to one month only: the kept schedule is patched
+    await page.locator('tr', { hasText: 'B 棟外圍' }).getByRole('button', { name: '編輯' }).click();
+    const panel = page.locator('.crud-design-panel', { has: page.locator('select', { hasText: '每月延續' }) });
+    await panel.locator('select').filter({ hasText: '每月延續' }).selectOption('僅本月');
+    await panel.getByRole('button', { name: /儲存/ }).click();
+    await expect.poll(() => writes.find((w) => w[1] === '/patrol/management/100')).toEqual(['PATCH', '/patrol/management/100', { repeatMonthly: false }]);
+  });
+
   test('patrol: lookup lists 1000, tasks for today, Taiwan task times', async ({ page }) => {
     const seen = {};
     await page.route(/\/api\/v1\/admin\/patrol\/(\w+)\/list/, (route) => {

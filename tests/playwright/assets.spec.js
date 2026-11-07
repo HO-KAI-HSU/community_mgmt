@@ -78,7 +78,7 @@ test.describe('assets and vendors', () => {
       countQueries.push(query(route));
       return route.fulfill(ok({ in_stock: 3, in_use: 80, loaned: 1, repairing: 2, faulty: 1, idle: 0, dispose_requested: 0, disposed: 3 }));
     });
-    await page.route(`${API}/assets/files`, (route) => route.fulfill(ok([{ fileKey: 'asset/2026/10/p.png', fileName: 'p.png', url: '/api/v1/admin/files/asset/2026/10/p.png?exp=1&sig=a', size: 70 }])));
+    await page.route(`${API}/assets/files`, (route) => route.fulfill(ok({ fileKey: 'asset/2026/10/p.png', fileName: 'p.png', url: '/api/v1/admin/files/asset/2026/10/p.png?exp=1&sig=a', size: 70 })));
     await page.route(`${API}/assets`, (route) => {
       created = route.request().postDataJSON();
       return route.fulfill(ok({ ...elevator, assetUid: 'as-9', assetNo: created.assetNo, name: created.name, changes: [], allowedChangeTypes: [], isDeletable: true, isEditable: true }));
@@ -274,6 +274,17 @@ test.describe('assets and vendors', () => {
     await modal.getByLabel('說明').fill('2 張椅腳斷裂');
     await modal.getByRole('button', { name: '確認歸還' }).click();
     expect(returned).toEqual({ returnCondition: 'damaged', returnNote: '2 張椅腳斷裂' });
+  });
+
+  test('changing only ?tab= in the URL switches the tab (back/forward, links)', async ({ page }) => {
+    await loginAs(page, '/community/assets');
+    await expect(page.getByRole('button', { name: '+ 登記資產' })).toBeVisible();
+    await page.goto('/#/community/assets?tab=loans');
+    await expect(page.getByRole('columnheader', { name: '借出時間' })).toBeVisible();
+    await page.goto('/#/community/assets?tab=lookups');
+    await expect(page.getByPlaceholder('新區域名稱')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('columnheader', { name: '借出時間' })).toBeVisible();
   });
 
   test('categories and areas: add and deactivate', async ({ page }) => {

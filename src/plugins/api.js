@@ -707,6 +707,10 @@ export default {
   getPatrolTasks(params) {
     return this.get(`${ADMIN}/patrol/task/list`, params);
   },
+  // Creates the tasks for one day now (no duplicates); date within ±7 days, default today.
+  generatePatrolTasks(date) {
+    return this.post(`${ADMIN}/patrol/tasks/generate`, date ? { date } : {});
+  },
   getPatrolStatistics(params) {
     return this.get(`${ADMIN}/patrol/statistic/list`, params);
   },
