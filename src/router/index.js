@@ -68,6 +68,36 @@ const routes = [
         meta: { permission: 'maintenance:view' }
       },
       {
+        path: 'staff',
+        name: 'Staff',
+        component: () => import('../views/Staff.vue'),
+        meta: { permission: 'staff:view' }
+      },
+      {
+        path: 'staff/:uid',
+        name: 'StaffDetail',
+        component: () => import('../views/StaffDetail.vue'),
+        meta: { permission: 'staff:view' }
+      },
+      {
+        path: 'attendance',
+        name: 'Attendance',
+        component: () => import('../views/Attendance.vue'),
+        meta: { permission: 'attendance:view' }
+      },
+      {
+        path: 'committee',
+        name: 'Committee',
+        component: () => import('../views/Committee.vue'),
+        meta: { permission: 'committee:view' }
+      },
+      {
+        path: 'directory',
+        name: 'Directory',
+        component: () => import('../views/Directory.vue'),
+        meta: { permission: 'directory:view' }
+      },
+      {
         path: 'vendors/:uid',
         name: 'VendorDetail',
         component: () => import('../views/VendorDetail.vue'),

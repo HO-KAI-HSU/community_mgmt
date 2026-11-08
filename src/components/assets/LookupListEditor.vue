@@ -8,7 +8,7 @@
           <th scope="col">名稱</th>
           <th scope="col" style="width: 90px">排序</th>
           <th scope="col" style="width: 80px">狀態</th>
-          <th scope="col" class="text-right" style="width: 70px">資產數</th>
+          <th scope="col" class="text-right" style="width: 70px">{{ countLabel }}</th>
           <th v-if="canEdit" scope="col" class="text-right" style="width: 140px">操作</th>
         </tr>
       </thead>
@@ -28,7 +28,7 @@
             <td>{{ item.name }}</td>
             <td>{{ item.sort }}</td>
             <td><span :class="['badge', item.isActive ? 'badge-success' : 'badge-secondary']">{{ item.isActive ? '啟用' : '停用' }}</span></td>
-            <td class="text-right">{{ item.assetCount }}</td>
+            <td class="text-right">{{ item[countKey] }}</td>
             <td v-if="canEdit" class="text-right text-nowrap">
               <button type="button" class="btn btn-xs btn-default mr-1" @click="startEdit(item)">編輯</button>
               <button type="button" class="btn btn-xs btn-default" @click="toggle(item)">{{ item.isActive ? '停用' : '啟用' }}</button>
@@ -46,7 +46,7 @@
 </template>
 
 <script>
-// Name / sort / active list editor for asset categories and areas (no delete; deactivate instead).
+// Name / sort / active list editor (asset categories and areas, job titles; no delete, deactivate instead).
 // create(data) and update(id, data) are API functions; emits "changed" after a write.
 import api from "../../plugins/api";
 
@@ -61,6 +61,8 @@ export default {
     create: { type: Function, required: true },
     update: { type: Function, required: true },
     emptyText: { type: String, default: "尚無資料" },
+    countKey: { type: String, default: "assetCount" },
+    countLabel: { type: String, default: "資產數" },
   },
   emits: ["changed"],
   data() {

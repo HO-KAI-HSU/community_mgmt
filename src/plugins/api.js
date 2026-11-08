@@ -664,6 +664,118 @@ export default {
     return this.delete(`${ADMIN}/maintenance-plans/${uid}/report-code`);
   },
 
+  // ====== Organization (stage B-3, spec 10 §1–6) ======
+  getJobTitles() {
+    return this.get(`${ADMIN}/job-titles`);
+  },
+  createJobTitle(data) {
+    return this.post(`${ADMIN}/job-titles`, data);
+  },
+  updateJobTitle(id, data) {
+    return this.patch(`${ADMIN}/job-titles/${id}`, data);
+  },
+  getShifts() {
+    return this.get(`${ADMIN}/shifts`);
+  },
+  // Only lateGraceMinutes can change here; names and times are edited on the patrol page.
+  updateShiftGrace(id, lateGraceMinutes) {
+    return this.patch(`${ADMIN}/shifts/${id}`, { lateGraceMinutes });
+  },
+  // params: keyword, jobTitleId, shiftId, employmentStatus, page, pageSize
+  getStaff(params) {
+    return this.get(`${ADMIN}/staff`, params);
+  },
+  exportStaff(params) {
+    return this.download(`${ADMIN}/staff`, params);
+  },
+  getStaffOptions() {
+    return this.get(`${ADMIN}/staff/options`);
+  },
+  getStaffMember(uid) {
+    return this.get(`${ADMIN}/staff/${uid}`);
+  },
+  createStaffMember(data) {
+    return this.post(`${ADMIN}/staff`, data);
+  },
+  updateStaffMember(uid, data) {
+    return this.patch(`${ADMIN}/staff/${uid}`, data);
+  },
+  createStaffLicense(uid, data) {
+    return this.post(`${ADMIN}/staff/${uid}/licenses`, data);
+  },
+  updateStaffLicense(id, data) {
+    return this.patch(`${ADMIN}/staff-licenses/${id}`, data);
+  },
+  deleteStaffLicense(id) {
+    return this.delete(`${ADMIN}/staff-licenses/${id}`);
+  },
+  // One file -> { fileKey, fileName, url, size }
+  uploadStaffFile(file) {
+    const formData = new FormData();
+    formData.append('files', file);
+    return this.post(`${ADMIN}/staff/files`, formData);
+  },
+  // params: from, to (≤ 93 days), staffUid, shiftId, status ("late,missing_out"), page, pageSize
+  getAttendance(params) {
+    return this.get(`${ADMIN}/attendance`, params);
+  },
+  exportAttendance(params) {
+    return this.download(`${ADMIN}/attendance`, params);
+  },
+  // params: status (pending | approved | rejected), staffUid, page, pageSize
+  getAttendanceCorrections(params) {
+    return this.get(`${ADMIN}/attendance/corrections`, params);
+  },
+  approveAttendanceCorrection(id) {
+    return this.post(`${ADMIN}/attendance/corrections/${id}/approve`);
+  },
+  rejectAttendanceCorrection(id, reason) {
+    return this.post(`${ADMIN}/attendance/corrections/${id}/reject`, { reason });
+  },
+  // params: from, to, staffUid, acknowledged, page, pageSize
+  getHandoverLogs(params) {
+    return this.get(`${ADMIN}/handover-logs`, params);
+  },
+  exportHandoverLogs(params) {
+    return this.download(`${ADMIN}/handover-logs`, params);
+  },
+  getCommitteeTerms() {
+    return this.get(`${ADMIN}/committee-terms`);
+  },
+  getCommitteeTerm(id) {
+    return this.get(`${ADMIN}/committee-terms/${id}`);
+  },
+  createCommitteeTerm(data) {
+    return this.post(`${ADMIN}/committee-terms`, data);
+  },
+  updateCommitteeTerm(id, data) {
+    return this.patch(`${ADMIN}/committee-terms/${id}`, data);
+  },
+  createCommitteeMember(termId, data) {
+    return this.post(`${ADMIN}/committee-terms/${termId}/members`, data);
+  },
+  // Resign with status: "resigned"
+  updateCommitteeMember(id, data) {
+    return this.patch(`${ADMIN}/committee-members/${id}`, data);
+  },
+  // Activated APP accounts for binding (≤ 20). params: keyword, role, householdUid
+  getAppAccountOptions(params) {
+    return this.get(`${ADMIN}/app-accounts/options`, params);
+  },
+  // params: category, keyword
+  getDirectory(params) {
+    return this.get(`${ADMIN}/directory`, params);
+  },
+  createDirectoryEntry(data) {
+    return this.post(`${ADMIN}/directory`, data);
+  },
+  updateDirectoryEntry(id, data) {
+    return this.patch(`${ADMIN}/directory/${id}`, data);
+  },
+  deleteDirectoryEntry(id) {
+    return this.delete(`${ADMIN}/directory/${id}`);
+  },
+
   // ====== Uploads ======
   uploadFiles(url, formData) {
     return this.post(url, formData);

@@ -131,7 +131,7 @@
           <div v-if="contract.errors.amount" class="invalid-feedback">{{ contract.errors.amount }}</div>
           <small v-else-if="contract.form.amount >= meetingAmount" class="form-text text-warning">10 萬元以上的合約，依廠商管理辦法需區權會決議。</small>
         </div>
-        <file-field v-model="contract.form.file" input-id="ct-file" />
+        <file-field v-model="contract.form.file" input-id="ct-file" :upload="uploadVendorFile" />
         <div class="form-group mb-0">
           <label for="ct-note">備註</label>
           <textarea id="ct-note" v-model="contract.form.note" rows="2" maxlength="500" class="form-control"></textarea>
@@ -166,7 +166,7 @@
           <input id="lc-exp" v-model="license.form.expiresOn" type="date" class="form-control" />
           <small class="form-text text-muted">留空表示不會到期。</small>
         </div>
-        <file-field v-model="license.form.file" input-id="lc-file" />
+        <file-field v-model="license.form.file" input-id="lc-file" :upload="uploadVendorFile" />
         <div v-if="license.error" class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ license.error }}</div>
       </form>
       <template #footer>
@@ -178,62 +178,14 @@
 </template>
 
 <script>
-import { h } from "vue";
 import AdminPageHeader from "../components/AdminPageHeader.vue";
 import AppModal from "../components/AppModal.vue";
 import VendorFormModal from "../components/assets/VendorFormModal.vue";
+import FileField, { fileFields } from "../components/FileField.vue";
 import api from "../plugins/api";
 import lookupStore from "../stores/assetLookups";
 import { formatMoney } from "../utils/assets";
 import { expiryLabel, MEETING_RESOLUTION_AMOUNT } from "../utils/maintenance";
-
-// One attachment for a contract or license. v-model: { fileKey?, fileName, url } | null.
-// A new upload sets fileKey; removing sets null.
-const FileField = {
-  props: { modelValue: { type: Object, default: null }, inputId: { type: String, required: true } },
-  emits: ["update:modelValue"],
-  data() {
-    return { uploading: false, error: "" };
-  },
-  methods: {
-    async onPick(event) {
-      const file = event.target.files && event.target.files[0];
-      event.target.value = "";
-      if (!file) return;
-      this.uploading = true;
-      this.error = "";
-      try {
-        const res = await api.uploadVendorFile(file);
-        const uploaded = Array.isArray(res.data) ? res.data[0] : res.data;
-        this.$emit("update:modelValue", { fileKey: uploaded.fileKey, fileName: uploaded.fileName, url: uploaded.url });
-      } catch (error) {
-        this.error = "上傳失敗：" + api.getErrorMessage(error);
-      } finally {
-        this.uploading = false;
-      }
-    },
-  },
-  render() {
-    const file = this.modelValue;
-    return h("div", { class: "form-group" }, [
-      h("label", { for: this.inputId }, "檔案"),
-      h("div", { class: "d-flex align-items-center flex-wrap" }, [
-        file ? h("a", { href: api.resolveUrl(file.url), target: "_blank", rel: "noopener", class: "mr-2" }, file.fileName) : h("span", { class: "text-muted mr-2" }, "未上傳"),
-        h("label", { class: "btn btn-sm btn-outline-primary mb-0 mr-2", for: this.inputId }, this.uploading ? "上傳中…" : file ? "更換" : "上傳"),
-        file ? h("button", { type: "button", class: "btn btn-sm btn-link text-danger p-0", onClick: () => this.$emit("update:modelValue", null) }, "移除") : null,
-        h("input", { id: this.inputId, type: "file", class: "d-none", accept: ".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx", onChange: this.onPick }),
-      ]),
-      this.error ? h("div", { class: "text-danger small", role: "alert" }, this.error) : h("small", { class: "form-text text-muted" }, "pdf、圖片或 Office 檔"),
-    ]);
-  },
-};
-
-// fileKey for the API: a new upload sends its key, a removed file sends "", unchanged sends nothing.
-function fileKeyChange(original, current) {
-  if (current && current.fileKey) return current.fileKey;
-  if (!current && original) return "";
-  return undefined;
-}
 
 function emptyContract() {
   return { title: "", startDate: "", endDate: "", amount: "", note: "", file: null };
@@ -278,6 +230,9 @@ export default {
     },
     resolve(url) {
       return api.resolveUrl(url);
+    },
+    uploadVendorFile(file) {
+      return api.uploadVendorFile(file);
     },
     async load() {
       try {
@@ -325,11 +280,8 @@ export default {
       c.errors = errors;
       if (Object.keys(errors).length) return;
       const data = { title: f.title, startDate: f.startDate, endDate: f.endDate, amount: f.amount === "" ? null : f.amount, note: f.note || null };
-      const fileKey = fileKeyChange(c.original && c.original.file, f.file);
-      if (fileKey !== undefined) {
-        data.fileKey = fileKey;
-        if (fileKey) data.fileName = f.file.fileName; // keep the original name, not the stored one
-      }
+      // fileName keeps the original name; the API would otherwise show the stored random one.
+      Object.assign(data, fileFields(c.original && c.original.file, f.file));
       try {
         if (c.id) await api.updateVendorContract(c.id, data);
         else await api.createVendorContract(this.uid, data);
@@ -368,11 +320,7 @@ export default {
       const data = { licenseName: f.licenseName, staffName: f.staffName || null, licenseNo: f.licenseNo || null };
       if (f.expiresOn) data.expiresOn = f.expiresOn;
       else if (l.original && l.original.expiresOn) data.clearExpiresOn = true;
-      const fileKey = fileKeyChange(l.original && l.original.file, f.file);
-      if (fileKey !== undefined) {
-        data.fileKey = fileKey;
-        if (fileKey) data.fileName = f.file.fileName;
-      }
+      Object.assign(data, fileFields(l.original && l.original.file, f.file));
       try {
         if (l.id) await api.updateVendorLicense(l.id, data);
         else await api.createVendorLicense(this.uid, data);
