@@ -31,7 +31,7 @@ Port/HTTPS caveats: `package.json` serves with `--https --port 8081`, while `vue
 
 The API host is **not** set via env vars. `public/config.js` defines a global `config` object (`host`, `imgUrl`, `previewAuth`) loaded by a plain `<script>` in `public/index.html`; switch between its TEST and production blocks by hand. `src/plugins/api.js` reads `config.host` at request time.
 
-`previewAuth: true` skips login on localhost and grants every permission (used until the backend admin login exists). Set it to `false` to log in for real.
+`previewAuth` is `false`: log in with a back-office account (`backoffice_admin` is the dev super admin; get the password from the user, never commit it). `true` skips login on localhost and grants every permission for UI-only work, but every API call then fails with 401, because since 2026-11-08 the backend (`AdminApi:LegacyMode=false`) requires login everywhere.
 
 The backend is a separate repo (`C:/Users/George/source/repos/communitymgmt`, owned by the "community service partner" Claude session). The admin API contract is `docs/smart-building/06-admin-api-stage-a.md` there; page layouts are in `04-wireframes-admin-web.md`.
 

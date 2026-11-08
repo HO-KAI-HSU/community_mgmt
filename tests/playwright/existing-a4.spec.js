@@ -112,6 +112,20 @@ test.describe('existing pages, new backend mode', () => {
     await expect(ret.getByRole('alert')).toHaveText('退件失敗：只有未領取的包裹可以退件');
   });
 
+  test('logistics: view the pickup signature of a picked-up parcel', async ({ page }) => {
+    await page.route(/\/api\/v1\/admin\/logistics\/list/, (route) =>
+      route.fulfill(ok([parcel('L1', 'arrival'), parcel('L2', 'pick-up')], { page: 1, pageSize: 20, total: 2 })));
+    await page.route(`${API}/logistics/L2`, (route) =>
+      route.fulfill(ok(parcel('L2', 'pick-up', { pickedupBy: '王小美', signatureUrl: '/api/v1/admin/files/logistics/sig.png?exp=1&sig=s' }))));
+    await loginAs(page, '/community/logistics');
+
+    await expect(page.locator('tr', { hasText: '包裹 L1' }).getByRole('button', { name: '簽名' })).toHaveCount(0);
+    await page.locator('tr', { hasText: '包裹 L2' }).getByRole('button', { name: '簽名' }).click();
+    const modal = page.locator('.modal.show');
+    await expect(modal).toContainText('取件人：王小美');
+    await expect(modal.getByRole('img', { name: '取件人簽名' })).toHaveAttribute('src', 'http://localhost:5168/api/v1/admin/files/logistics/sig.png?exp=1&sig=s');
+  });
+
   test('facilities: pending filter by default, approve and reject with reason', async ({ page }) => {
     const queries = [];
     let rejectBody = null;

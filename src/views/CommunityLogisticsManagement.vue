@@ -167,6 +167,7 @@
                           >
                             退件
                           </button>
+                          <button v-if="item.rawStatus === 'pick-up'" type="button" class="btn btn-default btn-sm" @click="openSignature(item)">簽名</button>
                           <button v-if="$can('logistics:edit')" type="button" class="btn btn-default btn-sm" @click="openLogisticsCrud('delete', item)">刪除</button>
                         </td>
                       </tr>
@@ -284,6 +285,22 @@
       <template #footer>
         <button type="button" class="btn btn-default" @click="pickup.open = false">取消</button>
         <button type="submit" form="pickup-form" class="btn btn-success" :disabled="pickup.saving">確認簽收</button>
+      </template>
+    </app-modal>
+
+    <app-modal :show="signature.open" title="簽收紀錄" @close="signature.open = false">
+      <p v-if="signature.item" class="mb-2">
+        <strong>{{ signature.item.itemName }}</strong>（{{ signature.item.householdUid }}）
+      </p>
+      <div v-if="signature.error" class="alert alert-danger py-2" role="alert">{{ signature.error }}</div>
+      <div v-else-if="signature.loading" class="text-muted">讀取中…</div>
+      <template v-else-if="signature.detail">
+        <p class="mb-2">取件人：{{ signature.detail.pickedupBy || '—' }}</p>
+        <img v-if="signature.detail.signatureUrl" :src="resolveUrl(signature.detail.signatureUrl)" alt="取件人簽名" class="signature-image" />
+        <p v-else class="text-muted mb-0">沒有簽名紀錄（可能是 APP 掃碼取件或舊資料）。</p>
+      </template>
+      <template #footer>
+        <button type="button" class="btn btn-default" @click="signature.open = false">關閉</button>
       </template>
     </app-modal>
 
@@ -451,6 +468,7 @@ export default {
       total: 0,
       pickup: { open: false, item: null, pickedupBy: "", errors: {}, error: "", saving: false },
       returning: { open: false, item: null, reason: "", errors: {}, error: "", saving: false },
+      signature: { open: false, item: null, detail: null, loading: false, error: "" },
       logisticsFieldHighlights: [...logisticsFieldHighlights],
       logisticsItems: [],
       logisticsStats: logisticsStats.map((item) => ({ ...item })),
@@ -644,6 +662,21 @@ export default {
         this.pickup.saving = false;
       }
     },
+    resolveUrl(url) {
+      return api.resolveUrl(url);
+    },
+    // The signature URL is short-lived, so it's read from the detail when opened.
+    async openSignature(item) {
+      this.signature = { open: true, item, detail: null, loading: true, error: "" };
+      try {
+        const res = await api.getAdminLogistic(item.uid);
+        this.signature.detail = res.data || {};
+      } catch (error) {
+        this.signature.error = "讀取簽收紀錄失敗：" + api.getErrorMessage(error);
+      } finally {
+        this.signature.loading = false;
+      }
+    },
     returnLogistics(item) {
       this.returning = { open: true, item, reason: "", errors: {}, error: "", saving: false };
     },
@@ -833,6 +866,13 @@ export default {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.signature-image {
+  max-width: 100%;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  background: #fff;
 }
 
 .logistics-thumb-placeholder {
