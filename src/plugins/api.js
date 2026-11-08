@@ -152,8 +152,10 @@ export default {
 
   // Resolves with the ApiResponse body when success is true; otherwise throws an Error
   // carrying the axios response (read it with getErrorMessage / getFieldErrors).
-  async handle(requestPromise) {
-    showLoading();
+  // options.quiet: no loading overlay (for background polling).
+  async handle(requestPromise, options) {
+    const quiet = !!(options && options.quiet);
+    if (!quiet) showLoading();
     try {
       const res = await requestPromise;
       const body = res.data;
@@ -164,12 +166,15 @@ export default {
       failure.response = res;
       throw failure;
     } finally {
-      hideLoading();
+      if (!quiet) hideLoading();
     }
   },
 
   get(url, params) {
     return this.handle(client.get(url, { params }));
+  },
+  quietGet(url, params) {
+    return this.handle(client.get(url, { params }), { quiet: true });
   },
   post(url, data, options) {
     return this.handle(client.post(url, data, options));
@@ -264,6 +269,18 @@ export default {
       return e.message;
     }
     return '發生未知錯誤，請稍後再試';
+  },
+
+  // error.details[] messages as plain strings (e.g. the households a 409 lists).
+  getErrorDetails(e) {
+    const data = e && e.response && e.response.data;
+    const details = data && typeof data === 'object' ? (data.error && data.error.details) || data.details : null;
+    if (!Array.isArray(details)) {
+      return [];
+    }
+    return details
+      .map((item) => (item && typeof item === 'object' ? item.message || item.field || '' : String(item || '')))
+      .filter(Boolean);
   },
 
   // Field errors as { fieldName: message }, from error.details[] (or ASP.NET "errors").
@@ -835,6 +852,95 @@ export default {
     const formData = new FormData();
     formData.append('file', file);
     return this.post(`${ADMIN}/households/import/commit`, formData);
+  },
+
+  // ====== Owners' meetings (stage B-5, spec 12 §1–6) ======
+  // params: status, year, page, pageSize
+  getMeetings(params) {
+    return this.get(`${ADMIN}/meetings`, params);
+  },
+  getMeeting(uid) {
+    return this.get(`${ADMIN}/meetings/${uid}`);
+  },
+  createMeeting(data) {
+    return this.post(`${ADMIN}/meetings`, data);
+  },
+  // notify: true re-notifies residents after a published meeting's date, time or place changes.
+  // minutesAnnouncementUid: "" unlinks the minutes.
+  updateMeeting(uid, data) {
+    return this.patch(`${ADMIN}/meetings/${uid}`, data);
+  },
+  deleteMeeting(uid) {
+    return this.delete(`${ADMIN}/meetings/${uid}`);
+  },
+  publishMeeting(uid) {
+    return this.post(`${ADMIN}/meetings/${uid}/publish`);
+  },
+  closeMeeting(uid) {
+    return this.post(`${ADMIN}/meetings/${uid}/close`);
+  },
+  // Agenda or proxy form template (one file) -> { fileKey, fileName, url }
+  uploadMeetingFile(file) {
+    const formData = new FormData();
+    formData.append('files', file);
+    return this.post(`${ADMIN}/meetings/files`, formData);
+  },
+  // -> { attendeeCount, totalRatio, missing }; 409 lists households without a share unless allowMissing
+  generateMeetingAttendees(uid, allowMissing) {
+    return this.post(`${ADMIN}/meetings/${uid}/attendees/generate`, { allowMissing: !!allowMissing });
+  },
+  // Not paged. params: keyword, status (absent | present | proxy | left), building
+  getMeetingAttendees(uid, params, quiet) {
+    const url = `${ADMIN}/meetings/${uid}/attendees`;
+    return quiet ? this.quietGet(url, params) : this.get(url, params);
+  },
+  // Includes a signature column for printing.
+  exportMeetingAttendees(uid, params) {
+    return this.download(`${ADMIN}/meetings/${uid}/attendees`, params);
+  },
+  // Check-in endpoints need only meeting:view and return { attendee, quorum }.
+  // data: { mode: "self" } | { mode: "proxy", proxyName, proxyDocumentReceived }
+  checkInMeetingAttendee(id, data) {
+    return this.post(`${ADMIN}/meeting-attendees/${id}/check-in`, data);
+  },
+  checkOutMeetingAttendee(id) {
+    return this.post(`${ADMIN}/meeting-attendees/${id}/check-out`);
+  },
+  resetMeetingAttendee(id) {
+    return this.post(`${ADMIN}/meeting-attendees/${id}/reset`);
+  },
+  uploadProxyDocument(id, file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.post(`${ADMIN}/meeting-attendees/${id}/proxy-document`, formData);
+  },
+  getMeetingQuorum(uid, quiet) {
+    const url = `${ADMIN}/meetings/${uid}/quorum`;
+    return quiet ? this.quietGet(url) : this.get(url);
+  },
+  getMeetingMotions(uid) {
+    return this.get(`${ADMIN}/meetings/${uid}/motions`);
+  },
+  exportMeetingMotions(uid) {
+    return this.download(`${ADMIN}/meetings/${uid}/motions`);
+  },
+  // data: { title, content, resolutionType (ordinary | special), seq?, note? }
+  createMeetingMotion(uid, data) {
+    return this.post(`${ADMIN}/meetings/${uid}/motions`, data);
+  },
+  updateMeetingMotion(id, data) {
+    return this.patch(`${ADMIN}/meeting-motions/${id}`, data);
+  },
+  deleteMeetingMotion(id) {
+    return this.delete(`${ADMIN}/meeting-motions/${id}`);
+  },
+  // Either { approveAttendeeIds, rejectAttendeeIds } or
+  // { approveHouseholds, approveRatio, rejectHouseholds, rejectRatio } (ratios in %)
+  voteMeetingMotion(id, data) {
+    return this.post(`${ADMIN}/meeting-motions/${id}/vote`, data);
+  },
+  resetMeetingMotionVote(id) {
+    return this.post(`${ADMIN}/meeting-motions/${id}/reset-vote`);
   },
 
   // ====== Uploads ======

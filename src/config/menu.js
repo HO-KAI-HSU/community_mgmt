@@ -32,6 +32,7 @@ export default [
       { label: '工作人員', route: '/staff', icon: 'fas fa-id-badge', permission: 'staff:view' },
       { label: '差勤與交接', route: '/attendance', icon: 'fas fa-user-clock', permission: 'attendance:view' },
       { label: '管委會', route: '/committee', icon: 'fas fa-users', permission: 'committee:view' },
+      { label: '區權會', route: '/meetings', icon: 'fas fa-gavel', permission: 'meeting:view' },
       { label: '廠商', route: '/vendors', icon: 'fas fa-handshake', permission: 'vendor:view' },
       { label: '周邊店家', route: '/directory', icon: 'fas fa-store', permission: 'directory:view' },
     ],

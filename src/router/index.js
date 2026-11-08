@@ -98,6 +98,24 @@ const routes = [
         meta: { permission: 'committee:view' }
       },
       {
+        path: 'meetings',
+        name: 'Meetings',
+        component: () => import('../views/Meetings.vue'),
+        meta: { permission: 'meeting:view' }
+      },
+      {
+        path: 'meetings/:uid',
+        name: 'MeetingDetail',
+        component: () => import('../views/MeetingDetail.vue'),
+        meta: { permission: 'meeting:view' }
+      },
+      {
+        path: 'meetings/:uid/check-in',
+        name: 'MeetingCheckIn',
+        component: () => import('../views/MeetingCheckIn.vue'),
+        meta: { permission: 'meeting:view' }
+      },
+      {
         path: 'directory',
         name: 'Directory',
         component: () => import('../views/Directory.vue'),
