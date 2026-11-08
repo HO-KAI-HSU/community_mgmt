@@ -31,7 +31,7 @@ const CARDS = [
   { key: "logisticsReturnPending", label: "未退貨", route: "/community/logistics" },
   { key: "depositsUnclaimed", label: "寄放物品" },
   { key: "reservationsPending", label: "待審核預約", route: "/community/facilities" },
-  { key: "activationsPending", label: "待開通住戶" },
+  { key: "activationsPending", label: "待開通住戶", route: "/households?tab=activations" },
   { key: "announcementsActive", label: "上架中公告" },
   { key: "alarmsOpen", label: "未結告警" },
 ];

@@ -11,6 +11,7 @@ export default [
       { label: '資產設備', route: '/community/assets', icon: 'fas fa-tools', permission: 'asset:view' },
       { label: '維養計畫', route: '/maintenance-plans', icon: 'fas fa-calendar-check', permission: 'maintenance:view' },
       { label: '規約辦法', route: '/community/rules', icon: 'fas fa-book-open', permission: 'rule:view' },
+      { label: '戶別與產權', route: '/households', icon: 'fas fa-building', permission: 'household:view' },
     ],
   },
   {

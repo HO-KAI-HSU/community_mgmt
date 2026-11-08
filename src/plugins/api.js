@@ -776,6 +776,67 @@ export default {
     return this.delete(`${ADMIN}/directory/${id}`);
   },
 
+  // ====== Households and ownership (stage B-4, spec 11) ======
+  getHouseholdTree(includeInactive = false) {
+    return this.get(`${ADMIN}/households/tree`, includeInactive ? { includeInactive: true } : undefined);
+  },
+  // params: building, floor, householdType, activation, keyword, includeInactive, page, pageSize
+  getHouseholds(params) {
+    return this.get(`${ADMIN}/households`, params);
+  },
+  exportHouseholds(params) {
+    return this.download(`${ADMIN}/households`, params);
+  },
+  getHouseholdSummary() {
+    return this.get(`${ADMIN}/households/summary`);
+  },
+  getHousehold(uid) {
+    return this.get(`${ADMIN}/households/${encodeURIComponent(uid)}`);
+  },
+  createHousehold(data) {
+    return this.post(`${ADMIN}/households`, data);
+  },
+  // clearExclusiveArea / clearOwnershipRatio: true to reset; householdUid can't change.
+  updateHousehold(uid, data) {
+    return this.patch(`${ADMIN}/households/${encodeURIComponent(uid)}`, data);
+  },
+  // Owner writes return the whole household detail.
+  addHouseholdOwner(uid, data) {
+    return this.post(`${ADMIN}/households/${encodeURIComponent(uid)}/owners`, data);
+  },
+  updateHouseholdOwner(id, data) {
+    return this.patch(`${ADMIN}/household-owners/${id}`, data);
+  },
+  deleteHouseholdOwner(id) {
+    return this.delete(`${ADMIN}/household-owners/${id}`);
+  },
+  // Can't be undone: the account goes back to pending and is logged out of the APP.
+  unbindHouseholdAccount(uid, userUid, reason) {
+    return this.post(`${ADMIN}/households/${encodeURIComponent(uid)}/accounts/${userUid}/unbind`, reason ? { reason } : {});
+  },
+  getActivations(params) {
+    return this.get(`${ADMIN}/activations`, params);
+  },
+  approveActivation(userUid, householdUid, displayName) {
+    return this.post(`${ADMIN}/activations/${userUid}/approve`, displayName ? { householdUid, displayName } : { householdUid });
+  },
+  rejectActivation(userUid, reason) {
+    return this.post(`${ADMIN}/activations/${userUid}/reject`, { reason });
+  },
+  downloadHouseholdImportTemplate() {
+    return this.downloadFile(`${ADMIN}/households/import-template`);
+  },
+  validateHouseholdImport(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.post(`${ADMIN}/households/import/validate`, formData);
+  },
+  commitHouseholdImport(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.post(`${ADMIN}/households/import/commit`, formData);
+  },
+
   // ====== Uploads ======
   uploadFiles(url, formData) {
     return this.post(url, formData);

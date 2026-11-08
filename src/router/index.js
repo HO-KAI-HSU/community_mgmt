@@ -68,6 +68,12 @@ const routes = [
         meta: { permission: 'maintenance:view' }
       },
       {
+        path: 'households',
+        name: 'Households',
+        component: () => import('../views/Households.vue'),
+        meta: { permission: 'household:view' }
+      },
+      {
         path: 'staff',
         name: 'Staff',
         component: () => import('../views/Staff.vue'),
