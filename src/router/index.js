@@ -56,6 +56,24 @@ const routes = [
         meta: { permission: 'asset:view' }
       },
       {
+        path: 'maintenance-plans',
+        name: 'MaintenancePlans',
+        component: () => import('../views/MaintenancePlans.vue'),
+        meta: { permission: 'maintenance:view' }
+      },
+      {
+        path: 'maintenance-plans/:uid',
+        name: 'MaintenancePlanDetail',
+        component: () => import('../views/MaintenancePlanDetail.vue'),
+        meta: { permission: 'maintenance:view' }
+      },
+      {
+        path: 'vendors/:uid',
+        name: 'VendorDetail',
+        component: () => import('../views/VendorDetail.vue'),
+        meta: { permission: 'vendor:view' }
+      },
+      {
         path: 'vendors',
         name: 'Vendors',
         component: () => import('../views/Vendors.vue'),

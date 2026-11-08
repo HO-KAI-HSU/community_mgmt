@@ -567,6 +567,103 @@ export default {
     return this.post(`${ADMIN}/asset-loans/${id}/return`, data);
   },
 
+  // ====== Vendor contracts and licenses (stage B-2, spec 09 §1) ======
+  getVendorContracts(uid) {
+    return this.get(`${ADMIN}/vendors/${uid}/contracts`);
+  },
+  createVendorContract(uid, data) {
+    return this.post(`${ADMIN}/vendors/${uid}/contracts`, data);
+  },
+  updateVendorContract(id, data) {
+    return this.patch(`${ADMIN}/vendor-contracts/${id}`, data);
+  },
+  deleteVendorContract(id) {
+    return this.delete(`${ADMIN}/vendor-contracts/${id}`);
+  },
+  getVendorLicenses(uid) {
+    return this.get(`${ADMIN}/vendors/${uid}/licenses`);
+  },
+  createVendorLicense(uid, data) {
+    return this.post(`${ADMIN}/vendors/${uid}/licenses`, data);
+  },
+  // Send clearExpiresOn: true to remove the expiry date.
+  updateVendorLicense(id, data) {
+    return this.patch(`${ADMIN}/vendor-licenses/${id}`, data);
+  },
+  deleteVendorLicense(id) {
+    return this.delete(`${ADMIN}/vendor-licenses/${id}`);
+  },
+  // One file -> { fileKey, fileName, url, size }
+  uploadVendorFile(file) {
+    const formData = new FormData();
+    formData.append('files', file);
+    return this.post(`${ADMIN}/vendors/files`, formData);
+  },
+  getExpiringVendorItems(days = 60) {
+    return this.get(`${ADMIN}/vendors/expiring`, { days });
+  },
+
+  // ====== Maintenance (spec 09 §2–6) ======
+  // params: status, vendorUid, keyword, page, pageSize
+  getMaintenancePlans(params) {
+    return this.get(`${ADMIN}/maintenance-plans`, params);
+  },
+  exportMaintenancePlans(params) {
+    return this.download(`${ADMIN}/maintenance-plans`, params);
+  },
+  getMaintenancePlan(uid) {
+    return this.get(`${ADMIN}/maintenance-plans/${uid}`);
+  },
+  createMaintenancePlan(data) {
+    return this.post(`${ADMIN}/maintenance-plans`, data);
+  },
+  updateMaintenancePlan(uid, data) {
+    return this.patch(`${ADMIN}/maintenance-plans/${uid}`, data);
+  },
+  endMaintenancePlan(uid) {
+    return this.post(`${ADMIN}/maintenance-plans/${uid}/end`);
+  },
+  // items: [{ assetUid, period, frequency } | { assetCategoryId, title, period, frequency }] -> plan detail
+  addMaintenanceItems(uid, items) {
+    return this.post(`${ADMIN}/maintenance-plans/${uid}/items`, { items });
+  },
+  updateMaintenanceItem(id, data) {
+    return this.patch(`${ADMIN}/maintenance-items/${id}`, data);
+  },
+  deleteMaintenanceItem(id) {
+    return this.delete(`${ADMIN}/maintenance-items/${id}`);
+  },
+  // params: from, to (≤ 93 days), status, planUid, assetUid
+  getMaintenanceSchedules(params) {
+    return this.get(`${ADMIN}/maintenance-schedules`, params);
+  },
+  skipMaintenanceSchedule(id, reason) {
+    return this.post(`${ADMIN}/maintenance-schedules/${id}/skip`, { reason });
+  },
+  // params: planUid, itemId, assetUid, from, to, page, pageSize
+  getMaintenanceRecords(params) {
+    return this.get(`${ADMIN}/maintenance-records`, params);
+  },
+  exportMaintenanceRecords(params) {
+    return this.download(`${ADMIN}/maintenance-records`, params);
+  },
+  createMaintenanceRecord(data) {
+    return this.post(`${ADMIN}/maintenance-records`, data);
+  },
+  // Up to 3 photos -> [{ fileKey, fileName, url, size }]
+  uploadMaintenancePhotos(files) {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('files', file));
+    return this.post(`${ADMIN}/maintenance/files`, formData);
+  },
+  // -> { code, reportUrl, validUntil }; shown only once, the old code stops working
+  createMaintenanceReportCode(uid) {
+    return this.post(`${ADMIN}/maintenance-plans/${uid}/report-code`);
+  },
+  disableMaintenanceReportCode(uid) {
+    return this.delete(`${ADMIN}/maintenance-plans/${uid}/report-code`);
+  },
+
   // ====== Uploads ======
   uploadFiles(url, formData) {
     return this.post(url, formData);

@@ -19,13 +19,14 @@ node tests/datetime.test.js                                  # plain-node unit t
 node tests/permission-matrix.test.js
 node tests/announcement-calendar.test.js
 node tests/assets.test.js
+node tests/maintenance.test.js
 node tests/rule-file-payload.test.js
 pwsh tests/logistics-api-scenarios.ps1                       # curl-based scenarios against the live backend
 ```
 
 There is no linter configured.
 
-Port/HTTPS caveats: `package.json` serves with `--https --port 8081`, while `vue.config.js` sets `https: false` (CLI flags win). Playwright uses `baseURL: https://localhost:8081` and the Chrome channel. `auth`, `accounts`, `system`, `community`, `existing-a4`, `assets` and `upload` specs mock the API with `page.route`. All but `upload` replace `config.js` to turn login on, and register a catch-all for `http://localhost:5168/**` in `beforeEach` so no request reaches the real backend. Playwright runs the most recently registered route first, so the catch-all must be registered before a test's own mocks. `logistics-ui-real.spec.js` and `logistics-api-scenarios.ps1` still hardcode the old backend `https://localhost:7171`.
+Port/HTTPS caveats: `package.json` serves with `--https --port 8081`, while `vue.config.js` sets `https: false` (CLI flags win). Playwright uses `baseURL: https://localhost:8081` and the Chrome channel. `auth`, `accounts`, `system`, `community`, `existing-a4`, `assets`, `maintenance` and `upload` specs mock the API with `page.route`. All but `upload` replace `config.js` to turn login on, and register a catch-all for `http://localhost:5168/**` in `beforeEach` so no request reaches the real backend. Playwright runs the most recently registered route first, so the catch-all must be registered before a test's own mocks. `logistics-ui-real.spec.js` and `logistics-api-scenarios.ps1` still hardcode the old backend `https://localhost:7171`.
 
 ## Backend configuration
 
@@ -53,6 +54,7 @@ The backend is a separate repo (`C:/Users/George/source/repos/communitymgmt`, ow
 - **Announcements** (`views/AnnouncementEdit.vue`) use `components/RichTextEditor.vue` (TipTap 2, limited to the tags the backend keeps). Content `img src` comes from the API as relative `/api/v1/admin/files/...` URLs. `utils/announcement.js` `toEditorHtml` prefixes `config.host` for display, and `toApiHtml` strips it before saving. PATCH leaves out fields that don't change; send `clearEndDate: true` to remove the end date.
 - **Calendar** (`views/CommunityCalendar.vue`): Monday-first month grid from `utils/calendar.js`. All-day events use `startDate`/`endDate` (Taiwan dates); timed events use `startAt`/`endAt` (UTC). Non-`manual` events are read-only.
 - **Assets** (stage B-1, backend spec `08-admin-api-assets.md`): `views/CommunityAssetManagement.vue` has the tabs 資產設備, 借出歸還 and 類別與區域; details are in `views/AssetDetail.vue`; the dialogs are in `components/assets/`. Categories, areas and vendor options are cached in `stores/assetLookups.js`; call `reload()` after changing them. The 「登記異動」 menu shows only the API's `asset.allowedChangeTypes`, and edit/delete follow `isEditable`/`isDeletable`, so don't re-implement the state rules. Status and area change only through asset changes, never through PATCH.
+- **Maintenance** (stage B-2, spec `09-admin-api-maintenance.md`): `views/MaintenancePlans.vue` and `views/MaintenancePlanDetail.vue` (tabs 項目 / 排程月曆 / 回報紀錄). Dialogs are in `components/maintenance/`. The vendor report QR (`ReportCodeModal`, `qrcode` package) is shown only once by the API. Vendor contracts and licenses are on `views/VendorDetail.vue`; send `fileName` along with `fileKey`, or the API keeps the stored random name. Single-file uploads (assets, vendors, staff) return one object; multi-file uploads (announcements, maintenance) return a list.
 - **Push messages** really notify residents' APP. When testing against the live backend, send only to a single household or a test building, never `all`.
 - **Pure helpers** live in `src/utils/` as CommonJS (`module.exports`) so plain-node tests can `require` them. Put testable logic there.
 - AdminLTE CSS exists in both `public/css` and `src/assets/css`; project-specific styles are `src/assets/css/backend.css` and `community-admin.css`.

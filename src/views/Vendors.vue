@@ -4,6 +4,23 @@
 
     <section class="content">
       <div class="container-fluid">
+        <div v-if="expiring.length" class="card card-warning card-outline">
+          <div class="card-header"><h3 class="card-title">60 天內到期的合約與證照</h3></div>
+          <div class="card-body p-0">
+            <table class="table table-sm mb-0">
+              <tbody>
+                <tr v-for="e in expiring" :key="`${e.kind}-${e.id}`">
+                  <td><span class="badge badge-light">{{ e.kind === 'contract' ? '合約' : '證照' }}</span></td>
+                  <td><router-link :to="`/vendors/${e.vendor.vendorUid}`">{{ e.vendor.name }}</router-link></td>
+                  <td>{{ e.title }}</td>
+                  <td class="text-nowrap">{{ e.expiresOn }}</td>
+                  <td :class="expiry(e.daysToExpire).className">{{ expiry(e.daysToExpire).text }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="card card-primary card-outline">
           <div class="card-body">
             <form class="form-row align-items-end" @submit.prevent="search">
@@ -54,7 +71,7 @@
                   </tr>
                   <tr v-for="v in items" :key="v.vendorUid" :class="{ 'text-muted': v.status === 'inactive' }">
                     <td>
-                      {{ v.name }}
+                      <router-link :to="`/vendors/${v.vendorUid}`">{{ v.name }}</router-link>
                       <span v-if="v.taxId" class="small text-muted d-block">統編 {{ v.taxId }}</span>
                     </td>
                     <td>
@@ -87,6 +104,7 @@ import VendorFormModal from "../components/assets/VendorFormModal.vue";
 import api from "../plugins/api";
 import lookupStore from "../stores/assetLookups";
 import { SERVICE_CATEGORY_SUGGESTIONS } from "../utils/assets";
+import { expiryLabel } from "../utils/maintenance";
 
 export default {
   name: "Vendors",
@@ -102,12 +120,25 @@ export default {
       loading: false,
       listError: "",
       form: { open: false, vendor: null },
+      expiring: [],
     };
   },
   created() {
     this.load();
+    this.loadExpiring();
   },
   methods: {
+    expiry(days) {
+      return expiryLabel(days);
+    },
+    async loadExpiring() {
+      try {
+        const res = await api.getExpiringVendorItems(60);
+        this.expiring = Array.isArray(res.data) ? res.data : [];
+      } catch (error) {
+        this.expiring = [];
+      }
+    },
     queryParams() {
       const params = {};
       Object.keys(this.filters).forEach((key) => {
