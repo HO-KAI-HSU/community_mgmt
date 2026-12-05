@@ -1280,6 +1280,10 @@ export default {
   createLogisticsBatch(items, notify) {
     return this.post(`${ADMIN}/logistics/batch`, { items, notify: notify !== false });
   },
+  // -> ["一般包裹", "大型包裹", ...]; temperature is a separate field.
+  getLogisticsTypes() {
+    return this.get(`${ADMIN}/logistics/types`);
+  },
   // -> ["王小美", ...]
   getLogisticsRecipients(householdUid) {
     return this.get(`${ADMIN}/logistics/recipients`, { householdUid });

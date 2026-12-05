@@ -209,7 +209,7 @@
       </template>
     </app-modal>
 
-    <logistics-batch-modal :show="batchOpen" @close="batchOpen = false" @saved="afterBatch" />
+    <logistics-batch-modal :show="batchOpen" :types="logisticsTypes" @close="batchOpen = false" @saved="afterBatch" />
 
     <app-modal :show="pickup.open" title="包裹簽收" @close="pickup.open = false">
       <form id="pickup-form" novalidate @submit.prevent="submitPickup">
@@ -418,6 +418,7 @@ export default {
       listError: "",
       actionMessage: null,
       batchOpen: false,
+      logisticsTypes: [],
       returnRegister: { open: false, item: null, form: {}, errors: {}, error: "", saving: false },
       returned: { open: false, item: null, note: "", error: "", saving: false },
       searchTemperature: "",
@@ -434,7 +435,8 @@ export default {
       logisticsCrudFields: [
         { key: "householdUid", label: "戶別", required: true },
         { key: "recipientName", label: "收件人", required: false },
-        { key: "type", label: "類型", required: true },
+        // Options come from GET logistics/types.
+        { key: "type", label: "類型", type: "select", required: true, options: [], default: "一般包裹" },
         {
           key: "temperatureText",
           label: "溫層",
@@ -498,8 +500,22 @@ export default {
       },
     },
   },
+  created() {
+    this.loadTypes();
+  },
   methods: {
     isWaiting,
+    async loadTypes() {
+      try {
+        const res = await api.getLogisticsTypes();
+        const types = Array.isArray(res.data) ? res.data : [];
+        const field = this.logisticsCrudFields.find((f) => f.key === "type");
+        if (field) field.options = types;
+        this.logisticsTypes = types;
+      } catch (error) {
+        this.logisticsTypes = [];
+      }
+    },
     switchTab(tab) {
       this.$router.replace({ query: tab === "waiting" ? {} : { tab } });
     },

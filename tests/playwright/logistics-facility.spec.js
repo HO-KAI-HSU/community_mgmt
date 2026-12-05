@@ -54,6 +54,9 @@ test.describe('logistics (C-2)', () => {
       return route.fulfill(ok([parcel('L1', 'overdue', { temperature: 'chilled', temperatureName: '冷藏' })], { total: 1 }));
     });
     await page.route(`${API}/logistics/L1/remind`, (route) => {
+      if (reminded) {
+        return route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ success: false, error: { code: 'CONFLICT', message: '剛才已提醒過，請 1 小時後再試', details: [] } }) });
+      }
       reminded = true;
       return route.fulfill(ok(parcel('L1', 'overdue')));
     });
@@ -74,6 +77,9 @@ test.describe('logistics (C-2)', () => {
     await row.getByRole('button', { name: '提醒' }).click();
     await expect.poll(() => reminded).toBe(true);
     await expect(page.getByRole('status')).toContainText('已通知 A 棟 12F-1');
+    page.once('dialog', (dialog) => dialog.accept());
+    await row.getByRole('button', { name: '提醒' }).click();
+    await expect(page.getByRole('status')).toContainText('剛才已提醒過，請 1 小時後再試');
 
     await page.getByRole('tab', { name: '退件' }).click();
     await expect.poll(() => queries[queries.length - 1].status).toBe('return-requested,returned');
@@ -124,10 +130,12 @@ test.describe('logistics (C-2)', () => {
         { index: 1, result: 'duplicate', message: '單號重複' },
       ] }));
     });
+    await page.route(`${API}/logistics/types`, (route) => route.fulfill(ok(['一般包裹', '大型包裹', '信件/掛號', '其他'])));
     await loginAs(page, '/community/logistics');
 
     await page.getByRole('button', { name: '批次登記' }).click();
     const modal = page.locator('.modal.show');
+    await expect(modal.getByLabel('類型').locator('option')).toHaveText(['一般包裹', '大型包裹', '信件/掛號', '其他']);
     await modal.getByLabel('溫層').selectOption('chilled');
     await modal.getByLabel('包裹清單').fill('A-12F-1, 紙箱, 7731002, 黑貓, 王小美\nB-3F-2, 信封, 7731002');
     await modal.getByRole('button', { name: '登記 2 件' }).click();

@@ -5,7 +5,9 @@
       <div class="form-row">
         <div class="form-group col-sm-4">
           <label for="lb-type">類型</label>
-          <input id="lb-type" v-model.trim="defaults.logisticsType" type="text" maxlength="20" class="form-control" />
+          <select id="lb-type" v-model="defaults.logisticsType" class="form-control">
+            <option v-for="t in typeOptions" :key="t" :value="t">{{ t }}</option>
+          </select>
         </div>
         <div class="form-group col-sm-4">
           <label for="lb-temperature">溫層</label>
@@ -69,6 +71,8 @@ export default {
   components: { AppModal },
   props: {
     show: { type: Boolean, default: false },
+    // From GET logistics/types.
+    types: { type: Array, default: () => [] },
   },
   emits: ["close", "saved"],
   data() {
@@ -86,6 +90,9 @@ export default {
     };
   },
   computed: {
+    typeOptions() {
+      return this.types.length ? this.types : ["一般包裹"];
+    },
     parsed() {
       return parseBatchLines(this.text, this.defaults);
     },
