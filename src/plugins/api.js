@@ -392,7 +392,7 @@ export default {
   getSettings() {
     return this.get(`${ADMIN}/settings`);
   },
-  // All five fields every time (PUT replaces the whole set).
+  // All fields every time (PUT replaces the whole set; a missing alarmEscalateMinutes is kept).
   updateSettings(settings) {
     return this.put(`${ADMIN}/settings`, settings);
   },
@@ -941,6 +941,65 @@ export default {
   },
   resetMeetingMotionVote(id) {
     return this.post(`${ADMIN}/meeting-motions/${id}/reset-vote`);
+  },
+
+  // ====== Alarms (stage B-6, spec 13 §1–4) ======
+  // params: status (default "unresolved", "" = all), level ("3,4"), from, to, category, pointId,
+  // sourceId (0 = manual), keyword, page, pageSize
+  getAlarms(params) {
+    return this.get(`${ADMIN}/alarms`, params);
+  },
+  exportAlarms(params) {
+    return this.download(`${ADMIN}/alarms`, params);
+  },
+  // Detail includes logs (oldest first).
+  getAlarm(id) {
+    return this.get(`${ADMIN}/alarms/${id}`);
+  },
+  // { level, message, pointId | location, occurredAt, note }
+  createAlarm(data) {
+    return this.post(`${ADMIN}/alarms`, data);
+  },
+  acknowledgeAlarm(id, note) {
+    return this.post(`${ADMIN}/alarms/${id}/acknowledge`, { note: note || null });
+  },
+  resolveAlarm(id, note) {
+    return this.post(`${ADMIN}/alarms/${id}/resolve`, { note });
+  },
+  addAlarmNote(id, note) {
+    return this.post(`${ADMIN}/alarms/${id}/notes`, { note });
+  },
+  // Header badge and home banner; polled every 60 s without the loading overlay.
+  getAlarmSummary() {
+    return this.quietGet(`${ADMIN}/alarms/summary`);
+  },
+  // params: keyword, sourceId (0 = manual), category, alertsEnabled, page, pageSize
+  getAlarmPoints(params) {
+    return this.get(`${ADMIN}/alarm-points`, params);
+  },
+  getAlarmPointCategories() {
+    return this.get(`${ADMIN}/alarm-points/categories`);
+  },
+  createAlarmPoint(data) {
+    return this.post(`${ADMIN}/alarm-points`, data);
+  },
+  // pointCode and source can't change.
+  updateAlarmPoint(id, data) {
+    return this.patch(`${ADMIN}/alarm-points/${id}`, data);
+  },
+  // Sources need account:view / account:edit. Create and rotate-secret return the secret once.
+  getAlarmSources() {
+    return this.get(`${ADMIN}/alarm-sources`);
+  },
+  createAlarmSource(data) {
+    return this.post(`${ADMIN}/alarm-sources`, data);
+  },
+  updateAlarmSource(id, data) {
+    return this.patch(`${ADMIN}/alarm-sources/${id}`, data);
+  },
+  // The old secret stops working at once.
+  rotateAlarmSourceSecret(id) {
+    return this.post(`${ADMIN}/alarm-sources/${id}/rotate-secret`);
   },
 
   // ====== Uploads ======
