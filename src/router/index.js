@@ -98,6 +98,24 @@ const routes = [
         meta: { permission: 'committee:view' }
       },
       {
+        path: 'visitors',
+        name: 'Visitors',
+        component: () => import('../views/Visitors.vue'),
+        meta: { permission: 'visitor:view' }
+      },
+      {
+        path: 'feedback',
+        name: 'Feedback',
+        component: () => import('../views/Feedback.vue'),
+        meta: { permission: 'feedback:view' }
+      },
+      {
+        path: 'feedback/stats',
+        name: 'FeedbackStats',
+        component: () => import('../views/FeedbackStats.vue'),
+        meta: { permission: 'feedback:view' }
+      },
+      {
         path: 'alarms',
         name: 'Alarms',
         component: () => import('../views/Alarms.vue'),

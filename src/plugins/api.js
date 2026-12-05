@@ -1002,6 +1002,79 @@ export default {
     return this.post(`${ADMIN}/alarm-sources/${id}/rotate-secret`);
   },
 
+  // ====== Visitors (stage C-1, spec 14 §1) ======
+  // params: status ("booked,arrived"), date, from, to (expectedDate), householdUid, purposeType, source, keyword, page, pageSize
+  getVisitors(params) {
+    return this.get(`${ADMIN}/visitors`, params);
+  },
+  exportVisitors(params) {
+    return this.download(`${ADMIN}/visitors`, params);
+  },
+  // { onSite, onSitePeople, todayBooked, todayArrived }
+  getVisitorCounts() {
+    return this.get(`${ADMIN}/visitors/counts`);
+  },
+  getVisitor(uid) {
+    return this.get(`${ADMIN}/visitors/${uid}`);
+  },
+  // Desk check-in: the visitor is on site at once.
+  createVisitor(data) {
+    return this.post(`${ADMIN}/visitors`, data);
+  },
+  updateVisitor(uid, data) {
+    return this.patch(`${ADMIN}/visitors/${uid}`, data);
+  },
+  arriveVisitor(uid, data) {
+    return this.post(`${ADMIN}/visitors/${uid}/arrive`, data || {});
+  },
+  leaveVisitor(uid, note) {
+    return this.post(`${ADMIN}/visitors/${uid}/leave`, note ? { note } : {});
+  },
+  // Only for visitors who left today (Taiwan date).
+  undoLeaveVisitor(uid) {
+    return this.post(`${ADMIN}/visitors/${uid}/undo-leave`);
+  },
+  cancelVisitor(uid, reason) {
+    return this.post(`${ADMIN}/visitors/${uid}/cancel`, reason ? { reason } : {});
+  },
+  // -> { fileKey, fileName, url }; send fileKey as photoKey.
+  uploadVisitorPhoto(file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.post(`${ADMIN}/visitors/files`, formData);
+  },
+
+  // ====== Feedback (stage C-1, spec 14 §5–6) ======
+  // params: status (default "unresolved", "" = all), category, from, to, householdUid, awaitingReply, isImprovement, keyword, page, pageSize
+  getFeedbackList(params) {
+    return this.get(`${ADMIN}/feedback`, params);
+  },
+  exportFeedback(params) {
+    return this.download(`${ADMIN}/feedback`, params);
+  },
+  // Detail includes messages (oldest first; the first one is the resident's original post).
+  getFeedback(uid) {
+    return this.get(`${ADMIN}/feedback/${uid}`);
+  },
+  // resolve: true also marks it resolved (the resident gets one notification).
+  replyFeedback(uid, content, photos, resolve) {
+    const formData = new FormData();
+    formData.append('content', content || '');
+    (photos || []).forEach((file) => formData.append('photos', file));
+    if (resolve) formData.append('resolve', 'true');
+    return this.post(`${ADMIN}/feedback/${uid}/replies`, formData);
+  },
+  // { status?, isImprovement? }
+  updateFeedback(uid, data) {
+    return this.patch(`${ADMIN}/feedback/${uid}`, data);
+  },
+  getFeedbackStats(year) {
+    return this.get(`${ADMIN}/feedback/stats`, { year });
+  },
+  exportFeedbackStats(year) {
+    return this.download(`${ADMIN}/feedback/stats`, { year });
+  },
+
   // ====== Uploads ======
   uploadFiles(url, formData) {
     return this.post(url, formData);

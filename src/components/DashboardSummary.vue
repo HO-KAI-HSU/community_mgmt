@@ -26,7 +26,7 @@
 import api from "../plugins/api";
 
 const CARDS = [
-  { key: "visitorsOnSite", label: "目前訪客" },
+  { key: "visitorsOnSite", label: "目前訪客", route: "/visitors" },
   { key: "logisticsUnclaimed", label: "未領取包裹", route: "/community/logistics" },
   { key: "logisticsReturnPending", label: "未退貨", route: "/community/logistics" },
   { key: "depositsUnclaimed", label: "寄放物品" },
@@ -34,6 +34,7 @@ const CARDS = [
   { key: "activationsPending", label: "待開通住戶", route: "/households?tab=activations" },
   { key: "announcementsActive", label: "上架中公告" },
   { key: "alarmsOpen", label: "未結告警", route: "/alarms" },
+  { key: "feedbackAwaitingReply", label: "意見反映未回覆", route: "/feedback?awaitingReply=true" },
 ];
 
 export default {
