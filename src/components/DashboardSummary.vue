@@ -33,7 +33,7 @@ const CARDS = [
   { key: "reservationsPending", label: "待審核預約", route: "/community/facilities" },
   { key: "activationsPending", label: "待開通住戶", route: "/households?tab=activations" },
   { key: "announcementsActive", label: "上架中公告" },
-  { key: "alarmsOpen", label: "未結告警" },
+  { key: "alarmsOpen", label: "未結告警", route: "/alarms" },
 ];
 
 export default {

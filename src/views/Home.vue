@@ -8,6 +8,7 @@
 
     <section class="content">
       <div class="container-fluid">
+        <alarm-banner v-if="!$auth.state.preview && $can('alarm:view')" />
         <dashboard-summary v-if="!$auth.state.preview" />
         <div v-else class="row">
           <div
@@ -137,6 +138,7 @@
 <script>
 import AdminPageHeader from "../components/AdminPageHeader.vue";
 import DashboardSummary from "../components/DashboardSummary.vue";
+import AlarmBanner from "../components/alarms/AlarmBanner.vue";
 import {
   communityModules,
   dashboardEntities,
@@ -149,6 +151,7 @@ export default {
   name: "Home",
   components: {
     AdminPageHeader,
+    AlarmBanner,
     DashboardSummary,
   },
   data() {

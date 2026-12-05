@@ -38,6 +38,14 @@ export default [
     ],
   },
   {
+    group: '維運管理',
+    items: [
+      { label: '告警管理', route: '/alarms', icon: 'fas fa-exclamation-triangle', permission: 'alarm:view' },
+      // Opens baPortalUrl (system settings) in a new tab; hidden when it isn't set.
+      { label: '中央監控', external: true, icon: 'fas fa-desktop' },
+    ],
+  },
+  {
     group: '系統',
     items: [
       { label: '帳號與權限', route: '/system/accounts', icon: 'fas fa-user-shield', permission: 'account:view' },

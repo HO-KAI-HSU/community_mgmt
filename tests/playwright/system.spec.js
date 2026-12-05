@@ -155,9 +155,9 @@ test.describe('system pages', () => {
     await expect(modal.locator('pre').nth(1)).toHaveText('{"success":true,"data":{"userUid"');
   });
 
-  test('settings: validates, sends all five fields, shows server field errors', async ({ page }) => {
+  test('settings: validates, sends all six fields, shows server field errors', async ({ page }) => {
     const saved = [];
-    let current = { communityName: '晴空大地', baPortalUrl: '', logisticsOverdueDays: 3, logisticsMaxReminders: 3, staffInactiveDays: 30 };
+    let current = { communityName: '晴空大地', baPortalUrl: '', logisticsOverdueDays: 3, logisticsMaxReminders: 3, staffInactiveDays: 30, alarmEscalateMinutes: 15 };
     await page.route(`${API}/settings`, (route) => {
       if (route.request().method() === 'GET') return route.fulfill(ok(current));
       const body = route.request().postDataJSON();
@@ -182,7 +182,7 @@ test.describe('system pages', () => {
     await page.getByLabel('中央監控入口網址').fill('https://ba.example/');
     await page.getByRole('button', { name: '儲存' }).click();
     await expect(page.getByText('網址無法連線')).toBeVisible();
-    expect(saved[0]).toEqual({ communityName: '晴空大地', baPortalUrl: 'https://ba.example/', logisticsOverdueDays: 5, logisticsMaxReminders: 3, staffInactiveDays: 30 });
+    expect(saved[0]).toEqual({ communityName: '晴空大地', baPortalUrl: 'https://ba.example/', logisticsOverdueDays: 5, logisticsMaxReminders: 3, staffInactiveDays: 30, alarmEscalateMinutes: 15 });
 
     await page.getByRole('button', { name: '儲存' }).click();
     await expect(page.getByRole('status')).toHaveText('已儲存');
@@ -190,7 +190,7 @@ test.describe('system pages', () => {
   });
 
   test('settings are read-only without account:edit', async ({ page }) => {
-    await page.route(`${API}/settings`, (route) => route.fulfill(ok({ communityName: '晴空大地', baPortalUrl: '', logisticsOverdueDays: 3, logisticsMaxReminders: 3, staffInactiveDays: 30 })));
+    await page.route(`${API}/settings`, (route) => route.fulfill(ok({ communityName: '晴空大地', baPortalUrl: '', logisticsOverdueDays: 3, logisticsMaxReminders: 3, staffInactiveDays: 30, alarmEscalateMinutes: 15 })));
     await loginAs(page, userWith(['account:view']), '/system/settings');
     await expect(page.getByLabel('社區名稱')).toBeDisabled();
     await expect(page.getByRole('button', { name: '儲存' })).toHaveCount(0);

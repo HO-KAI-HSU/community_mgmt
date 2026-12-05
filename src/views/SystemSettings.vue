@@ -1,6 +1,6 @@
 <template>
   <div class="community-admin">
-    <admin-page-header title="系統設定" description="社區名稱、中央監控入口，以及包裹與帳號的提醒規則。" />
+    <admin-page-header title="系統設定" description="社區名稱、中央監控入口，以及包裹、帳號與告警的提醒規則。" />
 
     <section class="content">
       <div class="container-fluid">
@@ -67,6 +67,19 @@
                 </div>
               </div>
 
+              <div class="form-group row">
+                <label for="st-escalate" class="col-md-3 col-form-label">告警未處理再提醒</label>
+                <div class="col-md-6">
+                  <div class="input-group" style="max-width: 200px">
+                    <input id="st-escalate" v-model.number="form.alarmEscalateMinutes" type="number" min="5" max="120" class="form-control"
+                      :class="{ 'is-invalid': errors.alarmEscalateMinutes }" :disabled="readonly" />
+                    <div class="input-group-append"><span class="input-group-text">分鐘</span></div>
+                  </div>
+                  <div v-if="errors.alarmEscalateMinutes" class="invalid-feedback d-block">{{ errors.alarmEscalateMinutes }}</div>
+                  <small v-else class="form-text text-muted">5～120 分鐘。等級 3 以上的告警超過這段時間仍未確認，會再通知管理者與值班保全一次。</small>
+                </div>
+              </div>
+
               <div v-if="errorMessage" class="alert alert-danger py-2" role="alert">{{ errorMessage }}</div>
               <div v-if="savedMessage" class="alert alert-success py-2" role="status">{{ savedMessage }}</div>
 
@@ -88,7 +101,7 @@ import AdminPageHeader from "../components/AdminPageHeader.vue";
 import api from "../plugins/api";
 import auth from "../stores/auth";
 
-const FIELDS = ["communityName", "baPortalUrl", "logisticsOverdueDays", "logisticsMaxReminders", "staffInactiveDays"];
+const FIELDS = ["communityName", "baPortalUrl", "logisticsOverdueDays", "logisticsMaxReminders", "staffInactiveDays", "alarmEscalateMinutes"];
 
 function pick(source) {
   return FIELDS.reduce((result, key) => {
@@ -160,6 +173,9 @@ export default {
       }
       if (!inRange(f.staffInactiveDays, 1, 365)) {
         errors.staffInactiveDays = "請輸入 1～365 的整數";
+      }
+      if (!inRange(f.alarmEscalateMinutes, 5, 120)) {
+        errors.alarmEscalateMinutes = "請輸入 5～120 的整數";
       }
       this.errors = errors;
       return !Object.keys(errors).length;
