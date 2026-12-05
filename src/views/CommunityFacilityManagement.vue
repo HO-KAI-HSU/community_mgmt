@@ -100,6 +100,7 @@
                         <th>開放時間</th>
                         <th>預約單位</th>
                         <th>可預約範圍</th>
+                        <th>人數上限</th>
                         <th>審核模式</th>
                         <th>啟用狀態</th>
                         <th>功能</th>
@@ -112,6 +113,7 @@
                         <td>{{ item.openHours }}</td>
                         <td>{{ item.slotMinutes }} 分鐘</td>
                         <td>{{ item.bookingWindow }}</td>
+                        <td>{{ maxPeopleText(item.maxPeople) }}</td>
                         <td><span :class="['badge', item.approvalBadge]">{{ item.approvalText }}</span></td>
                         <td><span :class="['badge', item.isActiveText === '啟用' ? 'badge-success' : 'badge-secondary']">{{ item.isActiveText }}</span></td>
                         <td class="table-actions">
@@ -168,6 +170,7 @@
                         <th>戶別</th>
                         <th>聯絡人</th>
                         <th>預約時段</th>
+                        <th class="text-right">人數</th>
                         <th>狀態</th>
                         <th>入場碼</th>
                         <th>功能</th>
@@ -180,6 +183,7 @@
                         <td>{{ item.householdUid }}</td>
                         <td>{{ item.contactName }}</td>
                         <td class="text-nowrap">{{ item.timeRange }}</td>
+                        <td class="text-right">{{ item.peopleCount }}</td>
                         <td><span :class="['badge', item.statusBadge]">{{ item.statusLabel }}</span></td>
                         <td>{{ item.checkInText }}</td>
                         <td class="table-actions text-nowrap">
@@ -187,10 +191,12 @@
                             <button type="button" class="btn btn-success btn-sm" @click="approveReservation(item)">核准</button>
                             <button type="button" class="btn btn-outline-danger btn-sm" @click="openReject(item)">駁回…</button>
                           </template>
+                          <button v-if="$can('facility:edit') && canCheckIn(item)" type="button" class="btn btn-primary btn-sm" @click="staffCheckin(item)">代為入場</button>
+                          <button v-if="$can('facility:edit') && item.statusText === 'checked_in'" type="button" class="btn btn-default btn-sm" @click="staffCheckout(item)">代為結束</button>
                         </td>
                       </tr>
                       <tr v-if="!facilityReservations.length">
-                        <td colspan="8" class="text-center text-muted">沒有符合條件的預約</td>
+                        <td colspan="9" class="text-center text-muted">沒有符合條件的預約</td>
                       </tr>
                     </tbody>
                   </table>
@@ -232,6 +238,8 @@
             </div>
           </div>
         </div>
+
+        <facility-usage-panel ref="usagePanel" :facilities="facilityItems" @changed="fetchReservations" />
 
         <div class="row">
           <div class="col-12">
@@ -277,16 +285,9 @@ import AdminPageHeader from "../components/AdminPageHeader.vue";
 import CrudDesignPanel from "../components/CrudDesignPanel.vue";
 import AdminPagination from "../components/AdminPagination.vue";
 import AppModal from "../components/AppModal.vue";
+import FacilityUsagePanel from "../components/facilities/FacilityUsagePanel.vue";
 import { formatTaipeiDateTime } from "../utils/datetime";
-
-const RESERVATION_STATUS_LABELS = {
-  pending: "待審核",
-  approved: "已核准",
-  rejected: "已駁回",
-  checked_in: "已入場",
-  completed: "已完成",
-  cancelled: "已取消",
-};
+import { RESERVATION_STATUS_LABELS, RESERVATION_STATUS_BADGES, canCheckIn, maxPeopleText } from "../utils/facilityUsage";
 import {
   facilityBlacklist,
   facilityRules,
@@ -306,6 +307,7 @@ export default {
     CrudDesignPanel,
     AdminPagination,
     AppModal,
+    FacilityUsagePanel,
   },
   data() {
     return {
@@ -328,6 +330,7 @@ export default {
         { key: "closeTime", label: "開放結束時間", type: "time", required: true },
         { key: "slotMinutes", label: "預約單位(分鐘)", type: "number", required: true },
         { key: "bookingWindow", label: "可預約範圍", required: true },
+        { key: "maxPeople", label: "人數上限（空白為不限）", type: "number", required: false },
         {
           key: "approvalText",
           label: "審核模式",
@@ -459,6 +462,27 @@ export default {
         alert('刪除公設失敗：' + api.getErrorMessage(error));
       }
     },
+    maxPeopleText,
+    canCheckIn(item) {
+      return canCheckIn({ status: item.statusText, startedAt: item.startedAt, endAt: item.endAt });
+    },
+    async staffAction(action, failText) {
+      try {
+        await action();
+      } catch (error) {
+        alert(failText + api.getErrorMessage(error));
+      }
+      await this.fetchReservations();
+      if (this.$refs.usagePanel) this.$refs.usagePanel.refresh();
+    },
+    staffCheckin(item) {
+      confirm(`代 ${item.householdUid} 入場「${item.facilityName}」？`, () =>
+        this.staffAction(() => api.checkinFacilityReservation(item.reservationUid), "代為入場失敗："));
+    },
+    staffCheckout(item) {
+      confirm(`代 ${item.householdUid} 結束「${item.facilityName}」的使用？`, () =>
+        this.staffAction(() => api.checkoutFacilityReservation(item.reservationUid), "代為結束失敗："));
+    },
     // Status changes only through approve / reject; both notify the resident.
     approveReservation(item) {
       confirm(`確定要核准 ${item.householdUid} 的「${item.facilityName}」預約嗎？會通知住戶。`, async () => {
@@ -506,18 +530,11 @@ export default {
         approvalText,
         approvalBadge: facilityApprovalBadgeMap[approvalText] || "badge-secondary",
         isActiveText: item.isActive === false ? "停用" : "啟用",
+        maxPeople: item.maxPeople || "",
       };
     },
     apiToReservationItem(item) {
       const statusText = item.status || "pending";
-      const statusMap = {
-        pending: "badge-warning",
-        approved: "badge-info",
-        checked_in: "badge-success",
-        completed: "badge-success",
-        cancelled: "badge-secondary",
-        rejected: "badge-danger",
-      };
       return {
         reservationUid: item.reservationUid,
         facilityId: item.facilityId,
@@ -530,7 +547,8 @@ export default {
         timeRange: this.reservationTimeRange(item.startedAt, item.endAt),
         statusText,
         statusLabel: RESERVATION_STATUS_LABELS[statusText] || statusText,
-        statusBadge: statusMap[statusText] || "badge-secondary",
+        statusBadge: RESERVATION_STATUS_BADGES[statusText] || "badge-secondary",
+        peopleCount: item.peopleCount || 1,
         checkInText: item.checkinCode || "-",
       };
     },
@@ -561,6 +579,7 @@ export default {
         fee: 0,
         deposit: 0,
         isActive: payload.isActiveText === "啟用",
+        maxPeople: Number(payload.maxPeople) > 0 ? Number(payload.maxPeople) : null,
       };
     },
     toTimeOnly(value) {

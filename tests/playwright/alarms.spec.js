@@ -32,10 +32,12 @@ const alarms = [
   alarm(39, { level: 3, levelName: '高', status: 'acknowledged', statusName: '已確認', message: '低水位', occurrences: 3, point: { ...point, id: 13, pointCode: 'WT-RF-01', pointName: '屋頂水塔液位' } }),
   alarm(38, { level: 2, levelName: '中', status: 'resolved', statusName: '已結案', resolution: 'auto', resolutionName: '自動恢復', message: '停止', point: { ...point, id: 14, pointCode: 'EF-B2-01', pointName: 'B2 排風機' } }),
 ];
+// 10:42 Taiwan time today, so the banner shows just the time.
+const todayAt1042 = `${new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10)}T02:42:00Z`;
 function summary(extra) {
   return {
     unresolved: 2, open: 1, latestId: 40, byLevel: { 1: 0, 2: 0, 3: 1, 4: 1 },
-    critical: [{ id: 40, level: 4, levelName: '災難', status: 'open', message: '火警', pointName: '消防受信總機', deviceName: 'B1 消防受信', location: 'B1 機房', occurredAt: '2026-12-05T02:42:00Z' }],
+    critical: [{ id: 40, level: 4, levelName: '災難', status: 'open', message: '火警', pointName: '消防受信總機', deviceName: 'B1 消防受信', location: 'B1 機房', occurredAt: todayAt1042 }],
     ...extra,
   };
 }

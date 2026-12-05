@@ -8,262 +8,208 @@
 
     <section class="content">
       <div class="container-fluid">
-        <div class="row">
-          <div v-for="stat in logisticsStats" :key="stat.label" class="col-lg-3 col-md-6 col-sm-12 mb-3">
-            <div class="metric-card">
-              <div class="d-flex align-items-center justify-content-between mb-2">
-                <span class="metric-label mb-0">{{ stat.label }}</span>
-                <span :class="['badge', stat.badge]">即時</span>
-              </div>
-              <div class="metric-value">{{ stat.value }}</div>
-            </div>
+        <div class="card card-success card-outline card-outline-tabs">
+          <div class="card-header p-0 border-bottom-0 d-flex align-items-center">
+            <ul class="nav nav-tabs" role="tablist">
+              <li v-for="t in tabs" :key="t.key" class="nav-item">
+                <a :class="['nav-link', { active: tab === t.key }]" href="#" role="tab" :aria-selected="tab === t.key" @click.prevent="switchTab(t.key)">{{ t.label }}</a>
+              </li>
+            </ul>
+            <span v-if="$can('logistics:edit')" class="ml-auto mr-2">
+              <button type="button" class="btn btn-default btn-sm mr-1" @click="batchOpen = true">批次登記</button>
+              <button type="button" class="btn btn-success btn-sm" @click="openLogisticsCrud('create')">新增郵務</button>
+            </span>
           </div>
-        </div>
-
-        <div class="row">
-          <div class="col-lg-8">
-            <div class="card card-success card-outline filter-card">
-              <div class="card-header">
-                <h3 class="card-title">到件查詢與操作</h3>
-                <div class="card-tools">
-                  <button v-if="$can('logistics:edit')" type="button" class="btn btn-success btn-sm" @click="openLogisticsCrud('create')">新增郵務</button>
+          <div class="card-body">
+            <logistics-report-tab v-if="tab === 'report'" />
+            <template v-else>
+              <form class="form-row align-items-end" @submit.prevent="searchLogistics">
+                <div class="col-md-2 mb-2">
+                  <label for="lg-temperature" class="small text-muted mb-1">溫層</label>
+                  <select id="lg-temperature" v-model="searchTemperature" class="form-control form-control-sm" @change="searchLogistics">
+                    <option value="">全部</option>
+                    <option v-for="(label, value) in temperatureLabels" :key="value" :value="value">{{ label }}</option>
+                  </select>
+                </div>
+                <div v-if="tabStatusOptions.length > 1" class="col-md-2 mb-2">
+                  <label for="lg-status" class="small text-muted mb-1">狀態</label>
+                  <select id="lg-status" v-model="searchStatus" class="form-control form-control-sm" @change="searchLogistics">
+                    <option value="">全部</option>
+                    <option v-for="value in tabStatusOptions" :key="value" :value="value">{{ statusLabels[value] }}</option>
+                  </select>
+                </div>
+                <div class="col-md-4 mb-2">
+                  <label for="lg-keyword" class="small text-muted mb-1">關鍵字</label>
+                  <div class="input-group input-group-sm">
+                    <input id="lg-keyword" v-model.trim="searchKeyword" type="search" class="form-control" placeholder="流水號、單號、物品、收件人、戶別" />
+                    <div class="input-group-append"><button type="submit" class="btn btn-default">查詢</button></div>
+                  </div>
+                </div>
+                <div class="col mb-2 text-right">
                   <button type="button" class="btn btn-default btn-sm" @click="fetchLogisticsList">重新整理</button>
                 </div>
-              </div>
-              <div class="card-body">
-                <div class="row">
-                  <div class="col-md-3">
-                    <div class="form-group">
-                      <label>戶別（選填）</label>
-                      <input
-                        type="text"
-                        class="form-control"
-                        v-model="searchHouseholdUid"
-                        placeholder="例如 1_A9_3"
-                        @keyup.enter="searchLogistics"
-                      />
-                    </div>
-                  </div>
-                  <div class="col-md-3">
-                    <div class="form-group">
-                      <label>狀態</label>
-                      <select class="form-control" v-model="searchStatus" @change="searchLogistics">
-                        <option value="">全部狀態</option>
-                        <option v-for="opt in logisticsStatusOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div class="col-md-3">
-                    <div class="form-group">
-                      <label>關鍵字</label>
-                      <input
-                        type="text"
-                        class="form-control"
-                        v-model="searchKeyword"
-                        placeholder="品項 / 物流業者 / 條碼"
-                        @keyup.enter="searchLogistics"
-                      />
-                    </div>
-                  </div>
-                  <div class="col-md-3 d-flex align-items-end">
-                    <button type="button" class="btn btn-info btn-block" @click="searchLogistics">查詢郵務</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+              </form>
 
-          <div class="col-lg-4">
-            <div class="card card-warning card-outline">
-              <div class="card-header">
-                <h3 class="card-title">欄位與通知規則</h3>
-              </div>
-              <div class="card-body">
-                <ul class="bullet-list">
-                  <li v-for="item in logisticsFieldHighlights" :key="item">{{ item }}</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
+              <div v-if="listError" class="alert alert-danger py-2" role="alert">{{ listError }}</div>
+              <div v-if="actionMessage" :class="['alert', 'py-2', actionMessage.ok ? 'alert-success' : 'alert-warning']" role="status">{{ actionMessage.text }}</div>
 
-        <div class="row">
-          <div class="col-lg-8">
-            <div class="card card-success">
-              <div class="card-header">
-                <h3 class="card-title">郵務列表</h3>
+              <div class="table-responsive">
+                <table class="table table-hover table-sm mb-2">
+                  <thead>
+                    <tr>
+                      <th scope="col">流水號</th>
+                      <th scope="col">戶別／收件人</th>
+                      <th scope="col">類別</th>
+                      <th scope="col">物品／物流</th>
+                      <th scope="col">位置</th>
+                      <th scope="col">到件</th>
+                      <th v-if="tab === 'waiting'" scope="col" class="text-right">提醒</th>
+                      <th v-if="tab === 'returns'" scope="col">退件物流</th>
+                      <th scope="col">狀態</th>
+                      <th scope="col" class="text-right">功能</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-if="!logisticsItems.length">
+                      <td colspan="10" class="text-center text-muted py-4">{{ loading ? '讀取中…' : '沒有包裹' }}</td>
+                    </tr>
+                    <tr v-for="item in logisticsItems" :key="item.uid" :data-parcel="item.uid">
+                      <td class="text-nowrap">{{ item.serialNo || '—' }}</td>
+                      <td>
+                        {{ item.householdLabel }}
+                        <div v-if="item.recipientName" class="small text-muted">{{ item.recipientName }}</div>
+                      </td>
+                      <td>
+                        {{ item.type }}
+                        <span v-if="item.temperature && item.temperature !== 'normal'" :class="['badge', 'ml-1', temperatureBadges[item.temperature]]">{{ temperatureLabels[item.temperature] }}</span>
+                      </td>
+                      <td>
+                        <strong class="d-block">{{ item.itemName }}</strong>
+                        <span class="text-muted text-sm">{{ item.vendor }} / {{ item.trackingNumber }}</span>
+                        <span v-if="item.images.length" class="text-muted text-sm ml-1" :title="`${item.images.length} 張圖片`"><i class="fas fa-image"></i> {{ item.images.length }}</span>
+                      </td>
+                      <td>{{ item.storageLocation || '—' }}</td>
+                      <td class="text-nowrap">
+                        <div>{{ displayTime(item.arrivedAt) }}</div>
+                        <span v-if="item.waitingText" :class="['text-sm', item.rawStatus === 'overdue' ? 'text-danger font-weight-bold' : 'text-muted']">{{ item.waitingText }}</span>
+                      </td>
+                      <td v-if="tab === 'waiting'" class="text-right" :title="item.lastRemindedAt ? `最後提醒 ${displayTime(item.lastRemindedAt)}` : ''">{{ item.reminderCount }}</td>
+                      <td v-if="tab === 'returns'" class="small">
+                        <template v-if="item.returnCarrier">{{ item.returnCarrier }}<span v-if="item.returnTrackingNumber"> / {{ item.returnTrackingNumber }}</span></template>
+                        <span v-else class="text-muted">未登記</span>
+                        <div v-if="item.returnedAt" class="text-muted">退回 {{ displayTime(item.returnedAt) }}</div>
+                      </td>
+                      <td><span :class="['badge', item.statusBadge]">{{ item.statusText }}</span></td>
+                      <td class="table-actions text-right text-nowrap">
+                        <button type="button" class="btn btn-default btn-sm" @click="viewLogistics(item)">查看</button>
+                        <template v-if="$can('logistics:edit')">
+                          <template v-if="isWaiting(item.rawStatus)">
+                            <button type="button" class="btn btn-success btn-sm" @click="pickupLogistics(item)">簽收</button>
+                            <button type="button" class="btn btn-warning btn-sm" @click="returnLogistics(item)">退件</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm" @click="remind(item)">提醒</button>
+                          </template>
+                          <template v-if="item.rawStatus === 'return-requested'">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" @click="openReturnRegister(item)">登記退件資料</button>
+                            <button type="button" class="btn btn-dark btn-sm" @click="openReturned(item)">已退回物流</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" @click="cancelReturn(item)">取消退件</button>
+                          </template>
+                          <button v-if="item.rawStatus !== 'returned'" type="button" class="btn btn-default btn-sm" @click="openLogisticsCrud('edit', item)">編輯</button>
+                        </template>
+                        <button v-if="item.rawStatus === 'pick-up'" type="button" class="btn btn-default btn-sm" @click="openSignature(item)">簽名</button>
+                        <button v-if="$can('logistics:edit')" type="button" class="btn btn-default btn-sm" @click="openLogisticsCrud('delete', item)">刪除</button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
-              <div class="card-body p-0">
-                <div class="table-responsive">
-                  <table class="table table-hover mb-0">
-                    <thead>
-                      <tr>
-                        <th>編號</th>
-                        <th>戶別</th>
-                        <th>類型</th>
-                        <th>物流資訊</th>
-                        <th>圖片</th>
-                        <th>送達 / 截止</th>
-                        <th>通知</th>
-                        <th>狀態</th>
-                        <th>功能</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="item in logisticsItems" :key="item.uid">
-                        <td>{{ item.uid }}</td>
-                        <td>{{ item.householdUid }}</td>
-                        <td>{{ item.type }}</td>
-                        <td>
-                          <strong class="d-block">{{ item.itemName }}</strong>
-                          <span class="text-muted text-sm">{{ item.vendor }} / {{ item.trackingNumber }}</span>
-                        </td>
-                        <td>
-                          <div v-if="(item.images || []).length" class="d-flex flex-wrap align-items-center logistics-image-preview">
-                            <div
-                              v-for="(image, imageIndex) in (item.images || []).slice(0, 3)"
-                              :key="image.id || image.picUrl || image.fileUrl || imageIndex"
-                              class="logistics-thumb mr-1 mb-1"
-                              :title="getLogisticsImageLabel(image)"
-                            >
-                              <img
-                                v-if="getLogisticsImageUrl(image)"
-                                :src="getLogisticsImageUrl(image)"
-                                :alt="getLogisticsImageLabel(image)"
-                                class="logistics-thumb-img"
-                              />
-                              <div v-else class="logistics-thumb-placeholder">
-                                {{ getLogisticsImageLabel(image).charAt(0) || '圖' }}
-                              </div>
-                            </div>
-                            <span class="text-muted text-sm ml-1">共 {{ item.images.length }} 張</span>
-                          </div>
-                          <span v-else class="text-muted text-sm">無圖片</span>
-                        </td>
-                        <td class="text-nowrap">
-                          <div>{{ displayTime(item.arrivedAt) }}</div>
-                          <span class="text-muted text-sm">截止：{{ displayTime(item.deadlineAt) }}</span>
-                        </td>
-                        <td><span :class="['badge', item.notifyBadge]">{{ item.notifyText }}</span></td>
-                        <td><span :class="['badge', item.statusBadge]">{{ item.statusText }}</span></td>
-                        <td class="table-actions">
-                          <button type="button" class="btn btn-default btn-sm" @click="viewLogistics(item)">查看</button>
-                          <button v-if="$can('logistics:edit')" type="button" class="btn btn-default btn-sm" @click="openLogisticsCrud('edit', item)">編輯</button>
-                          <button
-                            v-if="$can('logistics:edit')"
-                            type="button"
-                            class="btn btn-success btn-sm"
-                            :disabled="item.rawStatus !== 'arrival' && item.rawStatus !== 'overdue'"
-                            @click="pickupLogistics(item)"
-                          >
-                            簽收
-                          </button>
-                          <button
-                            v-if="$can('logistics:edit')"
-                            type="button"
-                            class="btn btn-warning btn-sm"
-                            :disabled="item.rawStatus !== 'arrival' && item.rawStatus !== 'overdue'"
-                            @click="returnLogistics(item)"
-                          >
-                            退件
-                          </button>
-                          <button v-if="item.rawStatus === 'pick-up'" type="button" class="btn btn-default btn-sm" @click="openSignature(item)">簽名</button>
-                          <button v-if="$can('logistics:edit')" type="button" class="btn btn-default btn-sm" @click="openLogisticsCrud('delete', item)">刪除</button>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <div class="px-3 pt-2">
-                  <admin-pagination v-model:page="page" v-model:page-size="pageSize" :total="total" @change="fetchLogisticsList" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-lg-4">
-            <div class="card card-info card-outline">
-              <div class="card-header">
-                <h3 class="card-title">推播與收件流程</h3>
-              </div>
-              <div class="card-body">
-                <ul class="bullet-list">
-                  <li v-for="item in logisticsWorkflow" :key="item">{{ item }}</li>
-                </ul>
-              </div>
-            </div>
-
-            <div class="card card-danger card-outline">
-              <div class="card-header">
-                <h3 class="card-title">異常提醒</h3>
-              </div>
-              <div class="card-body">
-                <div class="mini-kpi">
-                  <div>
-                    <div class="text-muted">逾時未領</div>
-                    <strong>3 件</strong>
-                  </div>
-                  <span class="badge badge-danger">需追蹤</span>
-                </div>
-                <div class="mini-kpi">
-                  <div>
-                    <div class="text-muted">待再次推播</div>
-                    <strong>2 件</strong>
-                  </div>
-                  <span class="badge badge-warning">待處理</span>
-                </div>
-                <div class="status-note mt-3">
-                  後續建議在郵務明細頁加入圖片上傳、簽收紀錄與退件原因，方便住戶與管理員雙向追蹤。
-                </div>
-              </div>
-            </div>
+              <admin-pagination v-model:page="page" v-model:page-size="pageSize" :total="total" @change="fetchLogisticsList" />
+            </template>
           </div>
         </div>
 
-        <div class="row">
-          <div class="col-12">
-            <div class="card card-dark card-outline">
-              <div class="card-header">
-                <h3 class="card-title">郵務明細</h3>
-              </div>
-              <div class="card-body">
-                <div v-if="selectedLogistics" class="row">
-                  <div class="col-md-3 mb-2"><strong>編號：</strong>{{ selectedLogistics.uid }}</div>
-                  <div class="col-md-3 mb-2"><strong>戶別：</strong>{{ selectedLogistics.householdUid }}</div>
-                  <div class="col-md-3 mb-2"><strong>類型：</strong>{{ selectedLogistics.type }}</div>
-                  <div class="col-md-3 mb-2"><strong>狀態：</strong>{{ selectedLogistics.statusText }}</div>
-                  <div class="col-md-3 mb-2"><strong>物流單位：</strong>{{ selectedLogistics.vendor }}</div>
-                  <div class="col-md-3 mb-2"><strong>物流條碼：</strong>{{ selectedLogistics.trackingNumber }}</div>
-                  <div class="col-md-3 mb-2"><strong>送達時間：</strong>{{ selectedLogistics.arrivedAt }}</div>
-                  <div class="col-md-3 mb-2"><strong>領取截止：</strong>{{ selectedLogistics.deadlineAt }}</div>
-                  <div class="col-md-12 mb-2"><strong>圖片：</strong>{{ (selectedLogistics.images || []).length }} 張</div>
-                </div>
-                <div v-else class="text-muted">請從左側列表點選「查看」以顯示郵務明細。</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="row">
-          <div class="col-12">
-            <crud-design-panel
-              :can-edit="$can('logistics:edit')"
-              ref="logisticsCrudPanel"
-              title="物流郵務 CRUD 設計"
-              entity-label="郵務"
-              row-key="uid"
-              label-key="itemName"
-              :fields="logisticsCrudFields"
-              :items="logisticsItems"
-              :upload-files="uploadLogisticsImages"
-              @create="createLogistics"
-              @update="updateLogistics"
-              @remove="removeLogistics"
-            />
-          </div>
-        </div>
+        <crud-design-panel
+          :can-edit="$can('logistics:edit')"
+          ref="logisticsCrudPanel"
+          title="郵務登記與修改"
+          entity-label="郵務"
+          row-key="uid"
+          label-key="itemName"
+          :fields="logisticsCrudFields"
+          :items="logisticsItems"
+          :upload-files="uploadLogisticsImages"
+          @create="createLogistics"
+          @update="updateLogistics"
+          @remove="removeLogistics"
+        />
       </div>
     </section>
+
+    <app-modal :show="!!selectedLogistics" title="包裹明細" size="lg" @close="selectedLogistics = null">
+      <dl v-if="selectedLogistics" class="row small mb-0" data-test="parcel-detail">
+        <dt class="col-sm-2">流水號</dt><dd class="col-sm-4">{{ selectedLogistics.serialNo || '—' }}</dd>
+        <dt class="col-sm-2">狀態</dt><dd class="col-sm-4">{{ selectedLogistics.statusText }}<span v-if="selectedLogistics.waitingText">（{{ selectedLogistics.waitingText }}）</span></dd>
+        <dt class="col-sm-2">戶別</dt><dd class="col-sm-4">{{ selectedLogistics.householdLabel }}</dd>
+        <dt class="col-sm-2">收件人</dt><dd class="col-sm-4">{{ selectedLogistics.recipientName || '—' }}</dd>
+        <dt class="col-sm-2">類別</dt><dd class="col-sm-4">{{ selectedLogistics.type }}・{{ temperatureLabels[selectedLogistics.temperature] || '常溫' }}</dd>
+        <dt class="col-sm-2">擺放位置</dt><dd class="col-sm-4">{{ selectedLogistics.storageLocation || '—' }}</dd>
+        <dt class="col-sm-2">物品</dt><dd class="col-sm-4">{{ selectedLogistics.itemName }}</dd>
+        <dt class="col-sm-2">物流</dt><dd class="col-sm-4">{{ selectedLogistics.vendor }} / {{ selectedLogistics.trackingNumber }}</dd>
+        <dt class="col-sm-2">到件</dt><dd class="col-sm-4">{{ displayTime(selectedLogistics.arrivedAt) }}</dd>
+        <dt class="col-sm-2">再通知</dt><dd class="col-sm-4">{{ selectedLogistics.reminderCount }} 次<span v-if="selectedLogistics.lastRemindedAt">（最後 {{ displayTime(selectedLogistics.lastRemindedAt) }}）</span></dd>
+        <template v-if="selectedLogistics.returnCarrier || selectedLogistics.returnedAt">
+          <dt class="col-sm-2">退件物流</dt>
+          <dd class="col-sm-4">{{ selectedLogistics.returnCarrier || '—' }}<span v-if="selectedLogistics.returnTrackingNumber"> / {{ selectedLogistics.returnTrackingNumber }}</span></dd>
+          <dt class="col-sm-2">退回時間</dt><dd class="col-sm-4">{{ displayTime(selectedLogistics.returnedAt) }}</dd>
+        </template>
+        <dt class="col-sm-2">圖片</dt><dd class="col-sm-10">{{ selectedLogistics.images.length }} 張</dd>
+        <dt class="col-sm-2">備註</dt><dd class="col-sm-10 note-text">{{ selectedLogistics.note || '—' }}</dd>
+      </dl>
+      <template #footer>
+        <button type="button" class="btn btn-default" @click="selectedLogistics = null">關閉</button>
+      </template>
+    </app-modal>
+
+    <app-modal :show="returnRegister.open" title="登記退件資料" @close="returnRegister.open = false">
+      <form id="return-register-form" novalidate @submit.prevent="submitReturnRegister">
+        <p v-if="returnRegister.item" class="mb-3"><strong>{{ returnRegister.item.itemName }}</strong>（{{ returnRegister.item.householdLabel }}）</p>
+        <div class="form-group">
+          <label for="rr-carrier">物流公司 <span class="text-danger">*</span></label>
+          <input id="rr-carrier" v-model.trim="returnRegister.form.carrier" type="text" maxlength="30" class="form-control" :class="{ 'is-invalid': returnRegister.errors.carrier }" />
+          <div v-if="returnRegister.errors.carrier" class="invalid-feedback">{{ returnRegister.errors.carrier }}</div>
+        </div>
+        <div class="form-group">
+          <label for="rr-tracking">退件單號</label>
+          <input id="rr-tracking" v-model.trim="returnRegister.form.trackingNumber" type="text" maxlength="100" class="form-control" :class="{ 'is-invalid': returnRegister.errors.trackingNumber }" />
+          <div v-if="returnRegister.errors.trackingNumber" class="invalid-feedback">{{ returnRegister.errors.trackingNumber }}</div>
+        </div>
+        <div class="form-group mb-0">
+          <label for="rr-note">備註</label>
+          <input id="rr-note" v-model.trim="returnRegister.form.note" type="text" maxlength="200" class="form-control" />
+        </div>
+        <div v-if="returnRegister.error" class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ returnRegister.error }}</div>
+      </form>
+      <template #footer>
+        <button type="button" class="btn btn-default" @click="returnRegister.open = false">取消</button>
+        <button type="submit" form="return-register-form" class="btn btn-primary" :disabled="returnRegister.saving">儲存</button>
+      </template>
+    </app-modal>
+
+    <app-modal :show="returned.open" title="已退回物流" @close="returned.open = false">
+      <form id="returned-form" novalidate @submit.prevent="submitReturned">
+        <p v-if="returned.item" class="mb-2"><strong>{{ returned.item.itemName }}</strong>（{{ returned.item.householdLabel }}）</p>
+        <p v-if="returned.item && !returned.item.returnCarrier" class="small text-warning">還沒登記退件物流與單號，也可以直接完成。</p>
+        <label for="rt-note">備註</label>
+        <input id="rt-note" v-model.trim="returned.note" type="text" maxlength="200" class="form-control" />
+        <small class="form-text text-muted">確認後會通知該戶「包裹已退回物流」。</small>
+        <div v-if="returned.error" class="alert alert-danger py-2 mt-3 mb-0" role="alert">{{ returned.error }}</div>
+      </form>
+      <template #footer>
+        <button type="button" class="btn btn-default" @click="returned.open = false">取消</button>
+        <button type="submit" form="returned-form" class="btn btn-dark" :disabled="returned.saving">確認已退回</button>
+      </template>
+    </app-modal>
+
+    <logistics-batch-modal :show="batchOpen" @close="batchOpen = false" @saved="afterBatch" />
 
     <app-modal :show="pickup.open" title="包裹簽收" @close="pickup.open = false">
       <form id="pickup-form" novalidate @submit.prevent="submitPickup">
@@ -329,14 +275,28 @@ import CrudDesignPanel from "../components/CrudDesignPanel.vue";
 import AdminPagination from "../components/AdminPagination.vue";
 import AppModal from "../components/AppModal.vue";
 import SignaturePad from "../components/SignaturePad.vue";
-import { buildRuleFilePayload } from "../utils/ruleFilePayload";
+import LogisticsReportTab from "../components/logistics/LogisticsReportTab.vue";
+import LogisticsBatchModal from "../components/logistics/LogisticsBatchModal.vue";
 import { toTaipeiInputValue, taipeiInputToUtcIso } from "../utils/datetime";
 import {
-  logisticsFieldHighlights,
-  logisticsStats,
-  logisticsWorkflow,
-} from "../mock/communityAdmin";
+  STATUS_LABELS,
+  STATUS_BADGES,
+  TEMPERATURE_LABELS,
+  TEMPERATURE_BADGES,
+  TAB_STATUSES,
+  isWaiting,
+  waitingText,
+  returnRegisterErrors,
+} from "../utils/logistics";
 import api from "../plugins/api";
+
+// Tabs from wireframe 6.4 (寄放物品 is a later stage).
+const TABS = [
+  { key: "waiting", label: "未領取" },
+  { key: "picked", label: "已領取" },
+  { key: "returns", label: "退件" },
+  { key: "report", label: "報表" },
+];
 
 function readLogisticsImageField(file, keys) {
   const normalizedKeyMap = Object.keys(file || {}).reduce((result, key) => {
@@ -423,34 +383,18 @@ function getLogisticsImageNameFromUrl(value) {
   return parts[parts.length - 1] || '';
 }
 
-const logisticsStatusTextMap = {
-  arrival: "待領取",
-  "pick-up": "已領取",
-  canceled: "已取消",
-  "return-requested": "退回要求",
-  returned: "已退回",
-  overdue: "逾時未領",
-};
+// The legacy POST/PATCH still need status; the form edits it as a label.
+const logisticsStatusTextMap = STATUS_LABELS;
 
 const logisticsTextStatusMap = Object.keys(logisticsStatusTextMap).reduce((result, rawStatus) => {
   result[logisticsStatusTextMap[rawStatus]] = rawStatus;
   return result;
 }, {});
 
-const logisticsStatusBadgeMap = {
-  待領取: "badge-warning",
-  已領取: "badge-success",
-  逾時未領: "badge-danger",
-  退回要求: "badge-secondary",
-  已退回: "badge-dark",
-  已取消: "badge-secondary",
-};
-
-const logisticsNotifyBadgeMap = {
-  已推播: "badge-success",
-  待再次通知: "badge-warning",
-  未推播: "badge-secondary",
-};
+const temperatureByLabel = Object.keys(TEMPERATURE_LABELS).reduce((result, key) => {
+  result[TEMPERATURE_LABELS[key]] = key;
+  return result;
+}, {});
 
 export default {
   name: "CommunityLogisticsManagement",
@@ -460,30 +404,46 @@ export default {
     AdminPagination,
     AppModal,
     SignaturePad,
+    LogisticsReportTab,
+    LogisticsBatchModal,
   },
   data() {
     return {
+      tabs: TABS,
+      tab: "waiting",
+      statusLabels: STATUS_LABELS,
+      temperatureLabels: TEMPERATURE_LABELS,
+      temperatureBadges: TEMPERATURE_BADGES,
+      loading: false,
+      listError: "",
+      actionMessage: null,
+      batchOpen: false,
+      returnRegister: { open: false, item: null, form: {}, errors: {}, error: "", saving: false },
+      returned: { open: false, item: null, note: "", error: "", saving: false },
+      searchTemperature: "",
       page: 1,
       pageSize: 20,
       total: 0,
       pickup: { open: false, item: null, pickedupBy: "", errors: {}, error: "", saving: false },
       returning: { open: false, item: null, reason: "", errors: {}, error: "", saving: false },
       signature: { open: false, item: null, detail: null, loading: false, error: "" },
-      logisticsFieldHighlights: [...logisticsFieldHighlights],
       logisticsItems: [],
-      logisticsStats: logisticsStats.map((item) => ({ ...item })),
-      logisticsWorkflow: [...logisticsWorkflow],
       selectedLogistics: null,
-      searchHouseholdUid: "",
       searchStatus: "",
       searchKeyword: "",
-      logisticsStatusOptions: Object.keys(logisticsStatusTextMap).map((value) => ({
-        value,
-        label: logisticsStatusTextMap[value],
-      })),
       logisticsCrudFields: [
         { key: "householdUid", label: "戶別", required: true },
+        { key: "recipientName", label: "收件人", required: false },
         { key: "type", label: "類型", required: true },
+        {
+          key: "temperatureText",
+          label: "溫層",
+          type: "select",
+          required: true,
+          options: Object.values(TEMPERATURE_LABELS),
+          default: TEMPERATURE_LABELS.normal,
+        },
+        { key: "storageLocation", label: "擺放位置", required: false },
         { key: "itemName", label: "品項名稱", required: true },
         { key: "vendor", label: "物流業者/寄件人", required: false },
         { key: "trackingNumber", label: "物流條碼", required: false },
@@ -521,10 +481,28 @@ export default {
       ],
     };
   },
-  async created() {
-    await this.fetchLogisticsList();
+  computed: {
+    // Status choices inside the current tab.
+    tabStatusOptions() {
+      return (TAB_STATUSES[this.tab] || "").split(",").filter(Boolean);
+    },
+  },
+  watch: {
+    "$route.query.tab": {
+      immediate: true,
+      handler(tab) {
+        this.tab = TABS.some((t) => t.key === tab) ? tab : "waiting";
+        this.searchStatus = "";
+        this.page = 1;
+        if (this.tab !== "report") this.fetchLogisticsList();
+      },
+    },
   },
   methods: {
+    isWaiting,
+    switchTab(tab) {
+      this.$router.replace({ query: tab === "waiting" ? {} : { tab } });
+    },
     extractList(res) {
       if (!res) return [];
       if (Array.isArray(res.data)) return res.data;
@@ -534,28 +512,32 @@ export default {
       return [];
     },
     async fetchLogisticsList() {
+      if (this.tab === "report") return;
+      this.loading = true;
       try {
         const params = {
           page: this.page,
           pageSize: this.pageSize,
+          status: this.searchStatus || TAB_STATUSES[this.tab],
         };
-        if (this.searchStatus) {
-          params.status = this.searchStatus;
+        if (this.searchTemperature) {
+          params.temperature = this.searchTemperature;
         }
-        const keyword = (this.searchKeyword || "").trim() || (this.searchHouseholdUid || "").trim();
-        if (keyword) {
-          params.keyword = keyword;
+        if (this.searchKeyword) {
+          params.keyword = this.searchKeyword;
         }
         const res = await api.getAdminLogistics(params);
         const items = this.extractList(res);
         this.logisticsItems = items.map((item) => this.apiToLogisticsItem(item));
         this.total = res && res.meta && Number.isFinite(res.meta.total) ? res.meta.total : items.length;
+        this.listError = "";
       } catch (error) {
-        console.error("讀取郵務 API 失敗", error);
         this.logisticsItems = [];
         this.total = 0;
+        this.listError = "讀取郵務失敗：" + api.getErrorMessage(error);
+      } finally {
+        this.loading = false;
       }
-      this.syncLogisticsStats();
     },
     searchLogistics() {
       this.page = 1;
@@ -588,7 +570,6 @@ export default {
         const res = await api.createAdminLogistic(this.toLogisticsApiPayload(payload));
         const created = this.apiToLogisticsItem(res.data || payload);
         this.logisticsItems.unshift(created);
-        this.syncLogisticsStats();
         this.$nextTick(() => {
           this.openLogisticsCrud("view", created);
         });
@@ -607,7 +588,6 @@ export default {
       try {
         const res = await api.updateAdminLogistic(original.uid, this.toLogisticsApiPayload(payload, original.uid));
         this.logisticsItems.splice(index, 1, this.apiToLogisticsItem(res.data || payload));
-        this.syncLogisticsStats();
       } catch (error) {
         alert('更新郵務失敗：' + api.getErrorMessage(error));
       }
@@ -623,7 +603,6 @@ export default {
         if (this.selectedLogistics && this.selectedLogistics.uid === target.uid) {
           this.selectedLogistics = null;
         }
-        this.syncLogisticsStats();
       } catch (error) {
         alert('刪除郵務失敗：' + api.getErrorMessage(error));
       }
@@ -664,6 +643,70 @@ export default {
     },
     resolveUrl(url) {
       return api.resolveUrl(url);
+    },
+    async runAction(action, okText) {
+      this.actionMessage = null;
+      try {
+        await action();
+        this.actionMessage = { ok: true, text: okText };
+      } catch (error) {
+        this.actionMessage = { ok: false, text: api.getErrorMessage(error) };
+      }
+      await this.fetchLogisticsList();
+    },
+    remind(item) {
+      if (!confirm(`立即通知 ${item.householdLabel} 領取「${item.itemName}」？`)) return;
+      this.runAction(() => api.remindLogistic(item.uid), `已通知 ${item.householdLabel}`);
+    },
+    cancelReturn(item) {
+      if (!confirm(`取消「${item.itemName}」的退件？包裹會回到待領取。`)) return;
+      this.runAction(() => api.cancelLogisticReturn(item.uid), "已取消退件");
+    },
+    openReturnRegister(item) {
+      const form = { carrier: item.returnCarrier || item.vendor || "", trackingNumber: item.returnTrackingNumber || "", note: "" };
+      if (form.carrier === "-") form.carrier = "";
+      this.returnRegister = { open: true, item, form, errors: {}, error: "", saving: false };
+    },
+    async submitReturnRegister() {
+      const r = this.returnRegister;
+      r.errors = returnRegisterErrors(r.form);
+      if (Object.keys(r.errors).length) return;
+      r.saving = true;
+      r.error = "";
+      try {
+        await api.registerLogisticReturn(r.item.uid, {
+          carrier: r.form.carrier,
+          trackingNumber: r.form.trackingNumber || null,
+          note: r.form.note || null,
+        });
+        r.open = false;
+        await this.fetchLogisticsList();
+      } catch (error) {
+        r.errors = api.getFieldErrors(error);
+        r.error = "儲存失敗：" + api.getErrorMessage(error);
+      } finally {
+        r.saving = false;
+      }
+    },
+    openReturned(item) {
+      this.returned = { open: true, item, note: "", error: "", saving: false };
+    },
+    async submitReturned() {
+      const r = this.returned;
+      r.saving = true;
+      r.error = "";
+      try {
+        await api.markLogisticReturned(r.item.uid, r.note);
+        r.open = false;
+        await this.fetchLogisticsList();
+      } catch (error) {
+        r.error = api.getErrorMessage(error);
+      } finally {
+        r.saving = false;
+      }
+    },
+    afterBatch() {
+      this.fetchLogisticsList();
     },
     // The signature URL is short-lived, so it's read from the detail when opened.
     async openSignature(item) {
@@ -732,9 +775,23 @@ export default {
           const rightSeq = Number.isFinite(Number(right.seqNumber)) ? Number(right.seqNumber) : 0;
           return leftSeq - rightSeq;
         });
+      const temperature = item.temperature || "normal";
       return {
-        uid: item.uId || item.uid,
+        uid: item.uid || item.uId,
         householdUid: item.householdUid,
+        householdLabel: item.householdLabel || (item.household && item.household.label) || item.householdUid,
+        serialNo: item.serialNo || "",
+        recipientName: item.recipientName || "",
+        storageLocation: item.storageLocation || "",
+        temperature,
+        temperatureText: TEMPERATURE_LABELS[temperature] || TEMPERATURE_LABELS.normal,
+        waitingDays: item.waitingDays,
+        waitingText: waitingText(item),
+        reminderCount: item.reminderCount || 0,
+        lastRemindedAt: item.lastRemindedAt ? toTaipeiInputValue(item.lastRemindedAt) : "",
+        returnCarrier: item.returnCarrier || "",
+        returnTrackingNumber: item.returnTrackingNumber || "",
+        returnedAt: item.returnedAt ? toTaipeiInputValue(item.returnedAt) : "",
         type: item.type || item.logisticsType || "一般包裹",
         vendor: item.logisticsSender || item.vendor || "-",
         itemName: item.logisticsThingsName || item.itemName || "未命名包裹",
@@ -745,9 +802,8 @@ export default {
         deadlineAt: toTaipeiInputValue(item.pickupDeadlineAt || item.deadlineAt) || "-",
         rawStatus,
         statusText,
-        statusBadge: logisticsStatusBadgeMap[statusText] || "badge-secondary",
+        statusBadge: STATUS_BADGES[rawStatus] || "badge-secondary",
         notifyText,
-        notifyBadge: logisticsNotifyBadgeMap[notifyText] || "badge-secondary",
         images,
       };
     },
@@ -771,6 +827,9 @@ export default {
         uid: fixedUid || payload.uid || undefined,
         logisticsType: payload.type,
         householdUid: payload.householdUid,
+        recipientName: payload.recipientName || "",
+        storageLocation: payload.storageLocation || "",
+        temperature: temperatureByLabel[payload.temperatureText] || "normal",
         address: payload.address || "",
         logisticsThingsName: payload.itemName,
         logisticsSender: payload.vendor || "",
@@ -821,24 +880,6 @@ export default {
       const parts = String(url).split("/").filter(Boolean);
       return parts[parts.length - 1] || "圖片";
     },
-    syncLogisticsStats() {
-      const waitingCount = this.logisticsItems.filter((item) => item.statusText === "待領取").length;
-      const overdueCount = this.logisticsItems.filter((item) => item.statusText === "逾時未領").length;
-      const pushedCount = this.logisticsItems.filter((item) => item.notifyText === "已推播").length;
-
-      if (this.logisticsStats[0]) {
-        this.logisticsStats[0].value = String(this.logisticsItems.length);
-      }
-      if (this.logisticsStats[1]) {
-        this.logisticsStats[1].value = String(waitingCount);
-      }
-      if (this.logisticsStats[2]) {
-        this.logisticsStats[2].value = String(overdueCount);
-      }
-      if (this.logisticsStats[3]) {
-        this.logisticsStats[3].value = String(pushedCount);
-      }
-    },
   },
 };
 </script>
@@ -866,6 +907,10 @@ export default {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.note-text {
+  white-space: pre-wrap;
 }
 
 .signature-image {

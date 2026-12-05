@@ -1150,6 +1150,31 @@ export default {
   deleteFacilityReservation(id) {
     return this.delete(`${ADMIN}/facilities/reservations/${id}`);
   },
+  // Stage C-2 (spec 15 §5). The reservation id in the routes above is the reservationUid.
+  // params: status (in_use, auto, completed, no_show; comma separated), date or from/to, facilityId, householdUid, keyword, page, pageSize
+  getFacilityUsage(params) {
+    return this.get(`${ADMIN}/facilities/usage`, params);
+  },
+  exportFacilityUsage(params) {
+    return this.download(`${ADMIN}/facilities/usage`, params);
+  },
+  // { inUse, autoCheckedOutToday, noShowToday }
+  getFacilityUsageCounts() {
+    return this.get(`${ADMIN}/facilities/usage/counts`);
+  },
+  checkinFacilityReservation(uid) {
+    return this.post(`${ADMIN}/facilities/reservations/${uid}/checkin`);
+  },
+  checkoutFacilityReservation(uid) {
+    return this.post(`${ADMIN}/facilities/reservations/${uid}/checkout`);
+  },
+  // Only before the slot ends.
+  undoFacilityCheckout(uid) {
+    return this.post(`${ADMIN}/facilities/reservations/${uid}/undo-checkout`);
+  },
+  revertFacilityNoShow(uid, reason) {
+    return this.post(`${ADMIN}/facilities/reservations/${uid}/revert-no-show`, reason ? { reason } : {});
+  },
 
   // Patrol
   getPatrolClasses(params) {
@@ -1249,5 +1274,40 @@ export default {
   // Only unclaimed packages can be returned (409 otherwise).
   returnLogistic(uId, reason) {
     return this.post(`${ADMIN}/logistics/${uId}/return`, { reason });
+  },
+  // Stage C-2 (spec 15 §1–2).
+  // { items: [...], notify } -> { results: [{ index, result: created|invalid|duplicate, uid, serialNo, message }] }
+  createLogisticsBatch(items, notify) {
+    return this.post(`${ADMIN}/logistics/batch`, { items, notify: notify !== false });
+  },
+  // -> ["王小美", ...]
+  getLogisticsRecipients(householdUid) {
+    return this.get(`${ADMIN}/logistics/recipients`, { householdUid });
+  },
+  // Notifies the household now; doesn't count toward reminderCount.
+  remindLogistic(uid) {
+    return this.post(`${ADMIN}/logistics/${uid}/remind`);
+  },
+  registerLogisticReturn(uid, data) {
+    return this.post(`${ADMIN}/logistics/${uid}/return-register`, data);
+  },
+  markLogisticReturned(uid, note) {
+    return this.post(`${ADMIN}/logistics/${uid}/returned`, note ? { note } : {});
+  },
+  cancelLogisticReturn(uid, reason) {
+    return this.post(`${ADMIN}/logistics/${uid}/return-cancel`, reason ? { reason } : {});
+  },
+  // from, to required (≤366 days); meta.summary has the totals and avgPickupDays. pageSize up to 1000.
+  getLogisticsReport(params) {
+    return this.get(`${ADMIN}/logistics/report`, params);
+  },
+  exportLogisticsReport(params) {
+    return this.download(`${ADMIN}/logistics/report`, params);
+  },
+  getLogisticsHouseholdReport(params) {
+    return this.get(`${ADMIN}/logistics/report/households`, params);
+  },
+  exportLogisticsHouseholdReport(params) {
+    return this.download(`${ADMIN}/logistics/report/households`, params);
   },
 };

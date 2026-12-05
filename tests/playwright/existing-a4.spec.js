@@ -72,16 +72,15 @@ test.describe('existing pages, new backend mode', () => {
 
     const row = page.locator('tr', { hasText: '包裹 L1' });
     await expect(row).toContainText('2026-10-27 10:30'); // 02:30Z
-    await expect(row).toContainText('截止：2026-10-30 23:59');
-    expect(listQueries[0]).toMatchObject({ page: '1', pageSize: '20' });
+    expect(listQueries[0]).toMatchObject({ page: '1', pageSize: '20', status: 'arrival,overdue' });
     await expect(page.getByText('共 45 筆')).toBeVisible();
     await page.getByRole('button', { name: '下一頁' }).click();
     await expect.poll(() => listQueries[listQueries.length - 1].page).toBe('2');
 
     // picked-up parcels can't be signed for or returned again
     const done = page.locator('tr', { hasText: '包裹 L2' });
-    await expect(done.getByRole('button', { name: '簽收' })).toBeDisabled();
-    await expect(done.getByRole('button', { name: '退件' })).toBeDisabled();
+    await expect(done.getByRole('button', { name: '簽收' })).toHaveCount(0);
+    await expect(done.getByRole('button', { name: '退件' })).toHaveCount(0);
 
     await row.getByRole('button', { name: '簽收' }).click();
     const modal = page.locator('.modal.show');
