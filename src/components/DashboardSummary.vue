@@ -34,6 +34,7 @@ const CARDS = [
   { key: "activationsPending", label: "待開通住戶", route: "/households?tab=activations" },
   { key: "announcementsActive", label: "上架中公告" },
   { key: "alarmsOpen", label: "未結告警", route: "/alarms" },
+  { key: "feeOverdueHouseholds", label: "管理費逾期戶", route: "/fees?tab=arrears" },
   { key: "feedbackAwaitingReply", label: "意見反映未回覆", route: "/feedback?awaitingReply=true" },
 ];
 

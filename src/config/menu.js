@@ -24,6 +24,7 @@ export default [
       { label: '巡邏', route: '/community/patrol', icon: 'fas fa-route', permission: 'patrol:view' },
       { label: '公設與預約', route: '/community/facilities', icon: 'fas fa-dumbbell', permission: 'facility:view' },
       { label: '點數', route: '/community/points', icon: 'fas fa-coins', permission: 'point:view' },
+      { label: '管理費', route: '/fees', icon: 'fas fa-file-invoice-dollar', permission: 'fee:view' },
       { label: '訪客', route: '/visitors', icon: 'fas fa-user-friends', permission: 'visitor:view' },
       { label: '意見反映', route: '/feedback', icon: 'fas fa-comments', permission: 'feedback:view' },
     ],

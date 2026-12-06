@@ -1075,6 +1075,102 @@ export default {
     return this.download(`${ADMIN}/feedback/stats`, { year });
   },
 
+  // ====== Fees (stage C-3, spec 17 §1–5) ======
+  // { current, upcoming, history }
+  getFeeSettings() {
+    return this.get(`${ADMIN}/fee-settings`);
+  },
+  // { effectiveMonth, unitPricePerPing, dueDay, autoGenerate }; the same month again overwrites.
+  saveFeeSettings(data) {
+    return this.put(`${ADMIN}/fee-settings`, data);
+  },
+  // Only a month that hasn't started.
+  deleteFeeSettings(effectiveMonth) {
+    return this.delete(`${ADMIN}/fee-settings/${effectiveMonth}`);
+  },
+  getFeeItems() {
+    return this.get(`${ADMIN}/fee-items`);
+  },
+  createFeeItem(data) {
+    return this.post(`${ADMIN}/fee-items`, data);
+  },
+  updateFeeItem(id, data) {
+    return this.patch(`${ADMIN}/fee-items/${id}`, data);
+  },
+  // params: building, keyword, missingOnly, itemId, page, pageSize
+  getFeeHouseholds(params) {
+    return this.get(`${ADMIN}/fee-households`, params);
+  },
+  exportFeeHouseholds(params) {
+    return this.download(`${ADMIN}/fee-households`, params);
+  },
+  // { fixedAmount (null = by area, 0 = exempt), items: [{ itemId, quantity }] (replaces all), note }
+  saveFeeHousehold(householdUid, data) {
+    return this.put(`${ADMIN}/fee-households/${encodeURIComponent(householdUid)}`, data);
+  },
+  // Notifies the household (409 within an hour of the last reminder).
+  remindFeeHousehold(householdUid) {
+    return this.post(`${ADMIN}/fee-households/${encodeURIComponent(householdUid)}/remind`);
+  },
+  // Pays the oldest unpaid bills first -> { receiptNo, amount, allocations: [{ billUid, billMonth, amount, status }] }
+  payFeeHousehold(householdUid, data) {
+    return this.post(`${ADMIN}/fee-households/${encodeURIComponent(householdUid)}/payments`, data);
+  },
+  // { month, allowMissing, notify, dryRun, householdUid } -> { month, created, skipped, missing, totalAmount }
+  generateFeeBills(data) {
+    return this.post(`${ADMIN}/fee-bills/generate`, data);
+  },
+  // [{ month, billCount, totalAmount, paidAmount, collectionRate, overdueCount }], newest first
+  getFeeBillMonths() {
+    return this.get(`${ADMIN}/fee-bills/months`);
+  },
+  // params: month, status, overdueOnly, building, householdUid, keyword, page, pageSize; meta.summary
+  getFeeBills(params) {
+    return this.get(`${ADMIN}/fee-bills`, params);
+  },
+  exportFeeBills(params) {
+    return this.download(`${ADMIN}/fee-bills`, params);
+  },
+  // Detail includes lines and payments.
+  getFeeBill(uid) {
+    return this.get(`${ADMIN}/fee-bills/${uid}`);
+  },
+  recalculateFeeBill(uid) {
+    return this.post(`${ADMIN}/fee-bills/${uid}/recalculate`);
+  },
+  // -> { recalculated, skipped }
+  recalculateFeeMonth(month) {
+    return this.post(`${ADMIN}/fee-bills/recalculate`, { month });
+  },
+  voidFeeBill(uid, reason) {
+    return this.post(`${ADMIN}/fee-bills/${uid}/void`, { reason });
+  },
+  remindFeeBill(uid) {
+    return this.post(`${ADMIN}/fee-bills/${uid}/remind`);
+  },
+  // { amount, method, paidOn, receiptNo (blank = auto), note } -> bill detail
+  payFeeBill(uid, data) {
+    return this.post(`${ADMIN}/fee-bills/${uid}/payments`, data);
+  },
+  // params: building, minMonths; meta.summary { householdCount, balance }
+  getFeeArrears(params) {
+    return this.get(`${ADMIN}/fee-bills/arrears`, params);
+  },
+  exportFeeArrears(params) {
+    return this.download(`${ADMIN}/fee-bills/arrears`, params);
+  },
+  // params: from, to (required), method, keyword, page, pageSize; meta.summary { cash, transfer, other, total, count }
+  getFeePayments(params) {
+    return this.get(`${ADMIN}/fee-payments`, params);
+  },
+  exportFeePayments(params) {
+    return this.download(`${ADMIN}/fee-payments`, params);
+  },
+  // Writes a negative record; the original stays.
+  reverseFeePayment(id, reason) {
+    return this.post(`${ADMIN}/fee-payments/${id}/reverse`, { reason });
+  },
+
   // ====== Uploads ======
   uploadFiles(url, formData) {
     return this.post(url, formData);

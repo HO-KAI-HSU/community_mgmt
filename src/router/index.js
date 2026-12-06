@@ -98,6 +98,12 @@ const routes = [
         meta: { permission: 'committee:view' }
       },
       {
+        path: 'fees',
+        name: 'Fees',
+        component: () => import('../views/Fees.vue'),
+        meta: { permission: 'fee:view' }
+      },
+      {
         path: 'visitors',
         name: 'Visitors',
         component: () => import('../views/Visitors.vue'),
