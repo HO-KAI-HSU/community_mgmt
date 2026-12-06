@@ -128,7 +128,7 @@ test.describe('C-4', () => {
     let patched = null;
     await page.route(/\/patrol\/tasks\/summary/, (route) => {
       queries.push({ kind: 'tasks', ...query(route) });
-      return route.fulfill(ok([{ taskId: 501, patrolDate: '2026-12-05', class: { id: 2, name: '夜班' }, line: { id: 4, name: '夜間 A 線' }, taskSeq: 1, person: { name: '陳保全' }, totalCount: 5, doneCount: 3, lateCount: 1, issueCount: 1 }], { total: 1 }));
+      return route.fulfill(ok([{ taskId: 501, patrolDate: '2026-12-05', class: { id: 2, name: '夜班' }, line: { id: 4, name: '夜間 A 線' }, taskSeq: 1, person: { name: '陳保全' }, status: 'expired', statusName: '已逾期', window: null, totalCount: 5, doneCount: 3, lateCount: 1, issueCount: 1 }], { total: 1 }));
     });
     await page.route(/\/patrol\/records/, (route) => {
       queries.push({ kind: 'records', ...query(route) });
@@ -136,7 +136,7 @@ test.describe('C-4', () => {
     });
     await page.route(/\/patrol\/issues(\?.*)?$/, (route) => {
       queries.push({ kind: 'issues', ...query(route) });
-      return route.fulfill(ok([{ id: 77, patrolDate: '2026-12-05', person: { name: '陳保全' }, point: { name: '後門' }, content: '後門門禁故障', status: 'open', statusName: '待處理' }], { total: 1 }));
+      return route.fulfill(ok([{ id: 77, patrolDate: '2026-12-05', person: { name: '陳保全' }, point: null, description: '後門門禁故障', status: 'open', statusName: '待處理', handledBy: null, handledAt: null, handlingNote: null, photos: [] }], { total: 1 }));
     });
     await page.route(`${API}/patrol/issues/77`, (route) => {
       patched = route.request().postDataJSON();
@@ -146,12 +146,14 @@ test.describe('C-4', () => {
 
     const task = page.locator('tr[data-task="501"]');
     await expect(task).toContainText('3/5');
+    await expect(task).toContainText('已逾期');
     expect(queries.find((q) => q.kind === 'tasks').from).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     await task.getByRole('button', { name: '打卡明細' }).click();
     await expect.poll(() => queries[queries.length - 1]).toMatchObject({ kind: 'records', taskId: '501' });
     await expect(page.locator('tr[data-checkin="8812"]')).toContainText('逾時');
 
     await page.getByRole('tab', { name: '問題回報' }).click();
+    await expect(page.locator('tr[data-issue="77"]')).toContainText('後門門禁故障');
     await page.locator('tr[data-issue="77"]').getByRole('button', { name: '處理' }).click();
     const modal = page.locator('.modal.show');
     await modal.getByLabel('狀態').selectOption('resolved');

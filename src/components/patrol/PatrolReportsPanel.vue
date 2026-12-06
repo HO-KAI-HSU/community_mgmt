@@ -64,15 +64,16 @@
 
       <div class="table-responsive">
         <table v-if="tab === 'tasks'" class="table table-hover table-sm mb-2">
-          <thead><tr><th scope="col">日期</th><th scope="col">人員</th><th scope="col">班別</th><th scope="col">路線</th><th scope="col">完成度</th><th scope="col" class="text-right">逾時</th><th scope="col" class="text-right">回報</th><th scope="col"></th></tr></thead>
+          <thead><tr><th scope="col">日期</th><th scope="col">人員</th><th scope="col">班別</th><th scope="col">路線</th><th scope="col">完成度</th><th scope="col">狀態</th><th scope="col" class="text-right">逾時</th><th scope="col" class="text-right">回報</th><th scope="col"></th></tr></thead>
           <tbody>
-            <tr v-if="!items.length"><td colspan="8" class="text-center text-muted py-4">{{ loading ? '讀取中…' : '沒有任務' }}</td></tr>
+            <tr v-if="!items.length"><td colspan="9" class="text-center text-muted py-4">{{ loading ? '讀取中…' : '沒有任務' }}</td></tr>
             <tr v-for="t in items" :key="t.taskId" :data-task="t.taskId">
               <td class="text-nowrap">{{ t.patrolDate }}</td>
               <td>{{ t.person ? t.person.name : '' }}</td>
               <td>{{ t.class ? t.class.name : '' }}</td>
               <td>{{ t.line ? t.line.name : '' }}<span v-if="t.taskSeq" class="text-muted">（第 {{ t.taskSeq }} 趟）</span></td>
               <td :class="{ 'text-danger font-weight-bold': t.doneCount < t.totalCount }">{{ completionText(t) }}<span v-if="t.doneCount < t.totalCount" class="sr-only">（未完成）</span></td>
+              <td><span :class="['badge', taskBadges[t.status] || 'badge-light']">{{ t.statusName || t.status }}</span></td>
               <td class="text-right">{{ t.lateCount }}</td>
               <td class="text-right">{{ t.issueCount }}</td>
               <td class="text-right"><button type="button" class="btn btn-xs btn-default" @click="showTask(t)">打卡明細</button></td>
@@ -88,7 +89,7 @@
               <td class="text-nowrap">{{ fmt(r.checkinTime) }}<span v-if="r.late" class="badge badge-warning ml-1">逾時</span></td>
               <td>{{ r.person ? r.person.name : '' }}</td>
               <td>{{ r.line ? r.line.name : '' }}</td>
-              <td>{{ r.point ? r.point.name : '' }}</td>
+              <td>{{ r.point ? r.point.name : '—' }}</td>
               <td class="small">{{ r.comment || '' }}</td>
               <td>
                 <a v-for="(p, i) in r.photos || []" :key="i" :href="resolve(p.url)" target="_blank" rel="noopener" class="mr-1">
@@ -103,12 +104,12 @@
           <thead><tr><th scope="col">日期</th><th scope="col">人員</th><th scope="col">點位</th><th scope="col">內容</th><th scope="col">狀態</th><th scope="col">處理</th><th v-if="$can('patrol:edit')" scope="col"></th></tr></thead>
           <tbody>
             <tr v-if="!items.length"><td colspan="7" class="text-center text-muted py-4">{{ loading ? '讀取中…' : '沒有問題回報' }}</td></tr>
-            <tr v-for="r in items" :key="issueId(r)" :data-issue="issueId(r)">
-              <td class="text-nowrap">{{ r.patrolDate || fmt(r.reportedAt || r.createdAt) }}</td>
+            <tr v-for="r in items" :key="r.id" :data-issue="r.id">
+              <td class="text-nowrap">{{ r.patrolDate || fmt(r.createdAt) }}</td>
               <td>{{ r.person ? r.person.name : '' }}<div v-if="r.line" class="small text-muted">{{ r.line.name }}</div></td>
-              <td>{{ r.point ? r.point.name : '' }}</td>
+              <td>{{ r.point ? r.point.name : '—' }}</td>
               <td class="small">
-                {{ r.content }}
+                {{ r.description }}
                 <div v-if="(r.photos || []).length">
                   <a v-for="(p, i) in r.photos" :key="i" :href="resolve(p.url)" target="_blank" rel="noopener" class="mr-1">
                     <img :src="resolve(p.url)" :alt="p.fileName || '回報照片'" class="patrol-photo" />
@@ -117,8 +118,8 @@
               </td>
               <td><span :class="['badge', issueBadges[r.status] || 'badge-light']">{{ r.statusName || issueLabels[r.status] || r.status }}</span></td>
               <td class="small">
-                <template v-if="r.handledAt">{{ personName(r.handledBy) }} {{ fmt(r.handledAt) }}</template>
-                <div v-if="r.handlingNote || r.note" class="text-muted">{{ r.handlingNote || r.note }}</div>
+                <template v-if="r.handledAt">{{ r.handledBy ? r.handledBy.displayName : '' }} {{ fmt(r.handledAt) }}</template>
+                <div v-if="r.handlingNote" class="text-muted">{{ r.handlingNote }}</div>
               </td>
               <td v-if="$can('patrol:edit')" class="text-right"><button type="button" class="btn btn-xs btn-default" @click="openIssue(r)">處理</button></td>
             </tr>
@@ -130,7 +131,7 @@
 
     <app-modal :show="!!issue" title="處理問題回報" @close="issue = null">
       <form v-if="issue" id="issue-form" novalidate @submit.prevent="saveIssue">
-        <p class="small mb-2">{{ issue.point ? issue.point.name : '' }}：{{ issue.content }}</p>
+        <p class="small mb-2"><template v-if="issue.point">{{ issue.point.name }}：</template>{{ issue.description }}</p>
         <div class="form-group">
           <label for="pi-status">狀態</label>
           <select id="pi-status" v-model="issueForm.status" class="form-control">
@@ -178,6 +179,8 @@ export default {
       tab: "tasks",
       issueLabels: ISSUE_STATUS_LABELS,
       issueBadges: ISSUE_STATUS_BADGES,
+      // Same hyphenated statuses as the existing patrol tasks.
+      taskBadges: { "not-started": "badge-light", "in-progress": "badge-info", completed: "badge-success", expired: "badge-danger" },
       filters: { from: shiftDate(today, -6), to: today, lineId: "", incompleteOnly: false, hasComment: false, hasPhoto: false, late: false, status: "" },
       taskFilter: null,
       page: 1,
@@ -202,13 +205,6 @@ export default {
     },
     resolve(url) {
       return api.resolveUrl(url);
-    },
-    issueId(r) {
-      return r.id || r.issueId;
-    },
-    personName(p) {
-      if (!p) return "";
-      return typeof p === "string" ? p : p.displayName || p.name || "";
     },
     switchTab(tab) {
       this.tab = tab;
@@ -281,12 +277,13 @@ export default {
     },
     openIssue(r) {
       this.issue = r;
-      this.issueForm = { status: r.status || "open", note: r.handlingNote || r.note || "" };
+      this.issueForm = { status: r.status || "open", note: r.handlingNote || "" };
       this.issueError = "";
     },
     async saveIssue() {
       try {
-        await api.updatePatrolIssue(this.issueId(this.issue), { status: this.issueForm.status, note: this.issueForm.note || null });
+        // Always send note: "" clears the old note (leaving it out would keep it).
+        await api.updatePatrolIssue(this.issue.id, { status: this.issueForm.status, note: this.issueForm.note || "" });
         this.issue = null;
         this.message = { ok: true, text: "已更新問題回報" };
         this.load();
