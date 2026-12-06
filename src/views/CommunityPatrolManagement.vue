@@ -218,6 +218,8 @@
           </div>
         </div>
 
+        <patrol-reports-panel :lines="patrolLines.map((l) => ({ id: l.id, name: l.lineName }))" />
+
         <div class="row">
           <div class="col-lg-6">
             <crud-design-panel
@@ -294,6 +296,7 @@
 <script>
 import AdminPageHeader from "../components/AdminPageHeader.vue";
 import CrudDesignPanel from "../components/CrudDesignPanel.vue";
+import PatrolReportsPanel from "../components/patrol/PatrolReportsPanel.vue";
 import { patrolRules, patrolStatsCards } from "../mock/communityAdmin";
 import { formatTaipeiDateTime, todayTaipeiDate } from "../utils/datetime";
 import api from "../plugins/api";
@@ -301,6 +304,7 @@ import api from "../plugins/api";
 export default {
   name: "CommunityPatrolManagement",
   components: {
+    PatrolReportsPanel,
     AdminPageHeader,
     CrudDesignPanel,
   },

@@ -98,6 +98,30 @@ const routes = [
         meta: { permission: 'committee:view' }
       },
       {
+        path: 'reports/kpi',
+        name: 'KpiDashboard',
+        component: () => import('../views/KpiDashboard.vue'),
+        meta: { permission: 'report:view' }
+      },
+      {
+        path: 'system/signages',
+        name: 'Signages',
+        component: () => import('../views/Signages.vue'),
+        meta: { permission: 'account:view' }
+      },
+      {
+        path: 'system/retention',
+        name: 'RetentionPolicies',
+        component: () => import('../views/RetentionPolicies.vue'),
+        meta: { permission: 'account:view' }
+      },
+      {
+        path: 'community/patrol/qr-sheet',
+        name: 'PatrolQrSheet',
+        component: () => import('../views/PatrolQrSheet.vue'),
+        meta: { permission: 'patrol:view' }
+      },
+      {
         path: 'fees',
         name: 'Fees',
         component: () => import('../views/Fees.vue'),

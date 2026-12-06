@@ -49,11 +49,17 @@ export default [
     ],
   },
   {
+    group: '報表',
+    items: [{ label: '績效儀表', route: '/reports/kpi', icon: 'fas fa-chart-line', permission: 'report:view' }],
+  },
+  {
     group: '系統',
     items: [
       { label: '帳號與權限', route: '/system/accounts', icon: 'fas fa-user-shield', permission: 'account:view' },
       { label: '稽核紀錄', route: '/system/audit', icon: 'fas fa-clipboard-list', permission: 'audit:view' },
       { label: '系統設定', route: '/system/settings', icon: 'fas fa-cog', permission: 'account:view' },
+      { label: '電子看板', route: '/system/signages', icon: 'fas fa-tv', permission: 'account:view' },
+      { label: '資料保存', route: '/system/retention', icon: 'fas fa-archive', permission: 'account:view' },
     ],
   },
 ];

@@ -1171,6 +1171,73 @@ export default {
     return this.post(`${ADMIN}/fee-payments/${id}/reverse`, { reason });
   },
 
+  // ====== KPI, signage, patrol reports, retention (stage C-4, spec 18) ======
+  // params: { period: 'month', month } or { period: 'year', year }
+  getKpi(params) {
+    return this.get(`${ADMIN}/kpi`, params);
+  },
+  exportKpi(params) {
+    return this.download(`${ADMIN}/kpi`, params);
+  },
+  getSignages() {
+    return this.get(`${ADMIN}/signages`);
+  },
+  // Create and rotate-code return { code, url } once.
+  createSignage(data) {
+    return this.post(`${ADMIN}/signages`, data);
+  },
+  updateSignage(id, data) {
+    return this.patch(`${ADMIN}/signages/${id}`, data);
+  },
+  // The old URL stops working at once.
+  rotateSignageCode(id) {
+    return this.post(`${ADMIN}/signages/${id}/rotate-code`);
+  },
+  // Same content as the public page (works for inactive signages too).
+  getSignagePreview(id) {
+    return this.get(`${ADMIN}/signages/${id}/preview`);
+  },
+  // params: lineId -> [{ pointId, name, pointCode, qrContent, lines }]
+  getPatrolQrSheet(params) {
+    return this.get(`${ADMIN}/patrol/points/qr-sheet`, params);
+  },
+  // params: from, to (≤93 days), classId, lineId, patrolUid, incompleteOnly, page, pageSize
+  getPatrolTaskSummary(params) {
+    return this.get(`${ADMIN}/patrol/tasks/summary`, params);
+  },
+  exportPatrolTaskSummary(params) {
+    return this.download(`${ADMIN}/patrol/tasks/summary`, params);
+  },
+  // params: from, to (or taskId), classId, lineId, pointId, patrolUid, hasComment, hasPhoto, late, page, pageSize
+  getPatrolCheckinRecords(params) {
+    return this.get(`${ADMIN}/patrol/records`, params);
+  },
+  exportPatrolCheckinRecords(params) {
+    return this.download(`${ADMIN}/patrol/records`, params);
+  },
+  // params: from, to, status, lineId, patrolUid, page, pageSize
+  getPatrolIssues(params) {
+    return this.get(`${ADMIN}/patrol/issues`, params);
+  },
+  exportPatrolIssues(params) {
+    return this.download(`${ADMIN}/patrol/issues`, params);
+  },
+  // { status: open | in_progress | resolved, note }
+  updatePatrolIssue(id, data) {
+    return this.patch(`${ADMIN}/patrol/issues/${id}`, data);
+  },
+  getRetentionPolicies() {
+    return this.get(`${ADMIN}/retention-policies`);
+  },
+  // [{ key, years }]
+  saveRetentionPolicies(list) {
+    return this.put(`${ADMIN}/retention-policies`, list);
+  },
+  // -> { key, years, pendingCount }
+  previewRetention(key, years) {
+    return this.get(`${ADMIN}/retention-policies/preview`, { key, years });
+  },
+
   // ====== Uploads ======
   uploadFiles(url, formData) {
     return this.post(url, formData);
