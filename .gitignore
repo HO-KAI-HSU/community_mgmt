@@ -25,3 +25,6 @@ pnpm-debug.log*
 # Playwright output
 /test-results
 /playwright-report
+
+# Public web build (served by the backend nginx)
+/public-web/dist

@@ -1,0 +1,19 @@
+{
+  "name": "community-public-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Public pages without login: signage /s/{code} and vendor maintenance report /m/{code}",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.5.30"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^8.4.1"
+  }
+}
