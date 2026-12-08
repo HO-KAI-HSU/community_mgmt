@@ -98,11 +98,12 @@ test.describe('C-4', () => {
     await page.getByRole('button', { name: '+ 新增看板' }).click();
     let modal = page.locator('.modal.show');
     await modal.getByLabel('名稱').fill('B 棟大廳');
-    await modal.getByLabel('顯示公告（全社區、上架中，最多 10 則）').uncheck();
-    await modal.getByLabel('顯示近期行事（14 天內）').uncheck();
+    // AdminLTE hides the custom checkbox inputs; click their labels.
+    await modal.locator('label[for="sg-ann"]').click();
+    await modal.locator('label[for="sg-cal"]').click();
     await modal.getByRole('button', { name: '儲存' }).click();
     await expect(modal).toContainText('公告與行事曆至少顯示一項');
-    await modal.getByLabel('顯示公告（全社區、上架中，最多 10 則）').check();
+    await modal.locator('label[for="sg-ann"]').click();
     await modal.getByRole('button', { name: '儲存' }).click();
     modal = page.locator('.modal.show');
     await expect(modal.getByLabel('看板網址')).toHaveValue('https://public.example/s/abc');

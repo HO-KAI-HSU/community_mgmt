@@ -65,7 +65,9 @@ test.describe('fees', () => {
 
     await page.getByRole('button', { name: '產生帳單' }).click();
     const modal = page.locator('.modal.show');
-    await modal.getByLabel('通知住戶（每戶一則帳單通知）').uncheck();
+    // AdminLTE hides the custom checkbox input; click its label.
+    await modal.locator('label[for="fg-notify"]').click();
+    await expect(modal.getByLabel('通知住戶（每戶一則帳單通知）')).not.toBeChecked();
     await modal.getByRole('button', { name: '試算' }).click();
     const preview = modal.locator('[data-test="generate-preview"]');
     await expect(preview).toContainText('將產生 120 戶，共 250,080 元');
@@ -117,7 +119,7 @@ test.describe('fees', () => {
     await modal.getByRole('button', { name: '登錄繳費' }).click();
     await expect(modal.locator('[data-test="payment-result"]')).toContainText('R20261206-001');
     expect(paid).toEqual({ amount: 2084, method: 'cash', paidOn: today(), receiptNo: null, note: null });
-    await modal.getByRole('button', { name: '關閉' }).click();
+    await modal.locator('.modal-footer').getByRole('button', { name: '關閉' }).click();
 
     await row.getByRole('button', { name: '明細' }).click();
     const detail = page.locator('.modal.show');
@@ -203,7 +205,7 @@ test.describe('fees', () => {
     await page.locator('tr[data-fee-household="TEST-A-101"]').getByRole('button', { name: '設定' }).click();
     const modal = page.locator('.modal.show');
     await modal.locator('label[for="fhm-fixed"]').click();
-    await modal.getByLabel('固定金額').fill('5000');
+    await modal.getByRole('spinbutton', { name: '固定金額' }).fill('5000');
     await modal.getByRole('button', { name: '+ 加項目' }).click();
     await modal.getByLabel('附加項目 1').selectOption('2');
     await modal.getByLabel('數量 1').fill('2');

@@ -82,7 +82,7 @@ export default {
   },
   methods: {
     switchTab(tab) {
-      this.$router.replace({ query: tab === "bills" ? {} : { tab } });
+      return this.$router.replace({ query: tab === "bills" ? {} : { tab } });
     },
     async loadLookups() {
       const [settings, items] = await Promise.allSettled([api.getFeeSettings(), api.getFeeItems()]);
@@ -99,8 +99,9 @@ export default {
         this.itemsError = "讀取附加項目失敗：" + api.getErrorMessage(items.reason);
       }
     },
+    // The tab changes after the route does, so wait for both before filtering.
     async showItem(itemId) {
-      this.switchTab("households");
+      await this.switchTab("households");
       await this.$nextTick();
       if (this.$refs.households) this.$refs.households.showItem(itemId);
     },
