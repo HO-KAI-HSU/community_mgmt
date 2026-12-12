@@ -153,7 +153,7 @@
             <crud-design-panel
               :can-edit="$can('point:edit')"
               ref="pointCrudPanel"
-              title="點數台帳 CRUD 設計"
+              title="點數台帳"
               entity-label="點數事件"
               row-key="ledgerUid"
               label-key="eventName"

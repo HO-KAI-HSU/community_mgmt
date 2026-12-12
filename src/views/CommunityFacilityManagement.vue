@@ -246,7 +246,7 @@
             <crud-design-panel
               :can-edit="$can('facility:edit')"
               ref="facilityCrudPanel"
-              title="公設主檔 CRUD 設計"
+              title="公設主檔"
               entity-label="公設"
               row-key="name"
               label-key="name"

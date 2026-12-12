@@ -194,7 +194,7 @@
             <crud-design-panel
               :can-edit="$can('rule:edit')"
               ref="ruleCrudPanel"
-              title="社區公約 CRUD 設計"
+              title="社區公約"
               entity-label="公約"
               row-key="uId"
               label-key="title"

@@ -3,7 +3,7 @@
     <admin-page-header
       title="巡邏管理"
       active-label="巡邏管理"
-      description="整合巡邏點、動線、班別、人員、任務與統計的後台畫面原型。"
+      description="巡邏點、動線、班別與人員設定，每日任務、巡邏紀錄與問題回報。"
     />
 
     <section class="content">
@@ -225,7 +225,7 @@
             <crud-design-panel
               :can-edit="$can('patrol:edit')"
               ref="patrolPointCrudPanel"
-              title="巡邏點 CRUD 設計"
+              title="巡邏點"
               entity-label="巡邏點"
               row-key="id"
               label-key="patrolPointName"
@@ -240,7 +240,7 @@
             <crud-design-panel
               :can-edit="$can('patrol:edit')"
               ref="patrolClassCrudPanel"
-              title="班別 CRUD 設計"
+              title="班別"
               entity-label="班別"
               row-key="id"
               label-key="patrolClassName"
@@ -258,7 +258,7 @@
             <crud-design-panel
               :can-edit="$can('patrol:edit')"
               ref="patrolPersonCrudPanel"
-              title="巡邏人員 CRUD 設計"
+              title="巡邏人員"
               entity-label="人員"
               row-key="patrolUId"
               label-key="patrolPersonName"
@@ -276,7 +276,7 @@
             <crud-design-panel
               :can-edit="$can('patrol:edit')"
               ref="patrolLineCrudPanel"
-              title="巡邏動線 CRUD 設計"
+              title="巡邏動線"
               entity-label="巡邏動線"
               row-key="id"
               label-key="lineName"

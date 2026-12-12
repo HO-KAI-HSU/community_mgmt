@@ -3,7 +3,7 @@
     <admin-page-header
       title="郵務管理"
       active-label="郵務管理"
-      description="處理包裹到件、通知住戶、領件與退回流程的後台畫面原型。"
+      description="包裹到件登記、通知住戶、簽收與退件，以及包裹報表。"
     />
 
     <section class="content">
