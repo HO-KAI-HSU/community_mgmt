@@ -1,7 +1,7 @@
 <template>
   <div v-if="warning">
     <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="idle-logout-title">
-      <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
         <div class="modal-content">
           <div class="modal-header">
             <h5 id="idle-logout-title" class="modal-title">即將登出</h5>

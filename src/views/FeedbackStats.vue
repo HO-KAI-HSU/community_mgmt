@@ -19,7 +19,7 @@
 
             <div v-if="error" class="alert alert-danger py-2" role="alert">{{ error }}</div>
 
-            <div v-if="stats" class="d-flex flex-wrap mb-3 small" data-test="stats-total">
+            <div v-if="stats && stats.total" class="d-flex flex-wrap mb-3 small" data-test="stats-total">
               <span class="mr-3">全年 <strong>{{ stats.total.total }}</strong> 件</span>
               <span class="mr-3">住戶抱怨 <strong>{{ categoryCount(stats.total, 'complaint') }}</strong> 件</span>
               <span class="mr-3">已解決 {{ stats.total.resolved }} 件</span>
@@ -27,7 +27,7 @@
               <span class="mr-3">平均第一次回覆 {{ hoursText(stats.total.avgFirstReplyHours) }}</span>
             </div>
 
-            <div v-if="stats" class="table-responsive">
+            <div v-if="stats && stats.total" class="table-responsive">
               <table class="table table-sm table-bordered mb-0 text-right">
                 <thead>
                   <tr>

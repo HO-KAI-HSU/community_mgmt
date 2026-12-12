@@ -9,7 +9,9 @@
         :aria-labelledby="titleId"
         @keydown.esc="close"
       >
-        <div :class="['modal-dialog', 'modal-dialog-centered', size ? `modal-${size}` : '']" role="document">
+        <!-- Scrollable: the body scrolls and the header and footer (save buttons) stay on screen.
+             The page never gets body.modal-open, so the .modal itself can't scroll. -->
+        <div :class="['modal-dialog', 'modal-dialog-centered', 'modal-dialog-scrollable', size ? `modal-${size}` : '']" role="document">
           <div class="modal-content">
             <div class="modal-header">
               <h5 :id="titleId" class="modal-title">{{ title }}</h5>
