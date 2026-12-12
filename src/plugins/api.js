@@ -473,8 +473,10 @@ export default {
   sendPushMessage(data) {
     return this.post(`${ADMIN}/push-messages`, data);
   },
-  getPushMessages(params) {
-    return this.get(`${ADMIN}/push-messages`, params);
+  // quiet: no loading overlay (auto refresh while messages are still sending).
+  getPushMessages(params, quiet) {
+    const url = `${ADMIN}/push-messages`;
+    return quiet ? this.quietGet(url, params) : this.get(url, params);
   },
   getPushDeliveries(id, params) {
     return this.get(`${ADMIN}/push-messages/${id}/deliveries`, params);

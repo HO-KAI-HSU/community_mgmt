@@ -163,8 +163,12 @@ const ROLE_LABELS = { resident: "住戶", guard: "警衛", admin: "管理員" };
 const SOURCE_LABELS = { manual: "手動", announcement: "公告上架", rule: "規約更新", system: "系統" };
 const STATUS_LABELS = { pending: "排隊中", sending: "送出中", sent: "已送出", failed: "失敗" };
 const STATUS_BADGES = { pending: "badge-secondary", sending: "badge-info", sent: "badge-success", failed: "badge-danger" };
-const RESULT_LABELS = { ok: "成功", invalid_token: "裝置失效", error: "失敗", skipped: "已寫入 APP 通知", no_device: "無推播裝置" };
-const RESULT_BADGES = { ok: "badge-success", invalid_token: "badge-warning", error: "badge-danger", skipped: "badge-info", no_device: "badge-light" };
+// Since FCM (backend spec 20 §6): pending = queued; skipped = FCM not set up or the notice expired.
+const RESULT_LABELS = { ok: "成功", pending: "排隊中", invalid_token: "裝置失效", error: "失敗", skipped: "未推播（未設定 FCM 或通知已過期）", no_device: "無推播裝置" };
+const RESULT_BADGES = { ok: "badge-success", pending: "badge-secondary", invalid_token: "badge-warning", error: "badge-danger", skipped: "badge-light", no_device: "badge-light" };
+// While any message is still pending/sending, refresh the list quietly.
+const REFRESH_MS = 4000;
+const MAX_REFRESHES = 15;
 
 function emptyForm() {
   return { targetType: "building", targetValue: "", title: "", body: "" };
@@ -212,6 +216,9 @@ export default {
       const option = this.householdOptions.find((h) => h.householdUid === targetValue);
       return `單一戶：${option ? option.label : targetValue}`;
     },
+  },
+  beforeUnmount() {
+    clearTimeout(this.refreshTimer);
   },
   created() {
     this.load();
@@ -285,13 +292,17 @@ export default {
         this.sending = false;
       }
     },
-    async load() {
-      this.loading = true;
+    // quiet === true only for the auto refresh (pagination passes its own argument).
+    async load(arg) {
+      const quiet = arg === true;
+      clearTimeout(this.refreshTimer);
+      if (!quiet) this.refreshCount = 0;
+      this.loading = !quiet;
       try {
         const params = { page: this.page, pageSize: this.pageSize };
         if (this.filters.from) params.from = this.filters.from;
         if (this.filters.to) params.to = this.filters.to;
-        const res = await api.getPushMessages(params);
+        const res = await api.getPushMessages(params, quiet);
         this.items = Array.isArray(res.data) ? res.data : [];
         this.total = res.meta && Number.isFinite(res.meta.total) ? res.meta.total : this.items.length;
         this.listError = "";
@@ -299,6 +310,11 @@ export default {
         this.listError = "讀取發送紀錄失敗：" + api.getErrorMessage(error);
       } finally {
         this.loading = false;
+      }
+      const busy = this.items.some((m) => m.status === "pending" || m.status === "sending");
+      if (busy && this.refreshCount < MAX_REFRESHES) {
+        this.refreshCount += 1;
+        this.refreshTimer = setTimeout(() => this.load(true), REFRESH_MS);
       }
     },
     search() {

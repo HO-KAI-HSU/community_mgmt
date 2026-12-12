@@ -235,8 +235,29 @@ test.describe('community pages', () => {
 
     await page.getByRole('button', { name: '明細' }).click();
     const deliveries = page.locator('.modal.show');
-    await expect(deliveries).toContainText('已寫入 APP 通知');
+    await expect(deliveries).toContainText('未推播（未設定 FCM 或通知已過期）');
     await expect(deliveries).toContainText('無推播裝置');
+  });
+
+  test('push: a message still sending refreshes on its own; queued deliveries read 排隊中', async ({ page }) => {
+    let listCalls = 0;
+    const message = { id: 90, createdAt: '2026-12-09T01:00:00Z', source: 'manual', targetType: 'household', targetValue: 'TEST-A-101', targetLabel: 'TEST A 101', title: '測試', body: '測試', recipientCount: 1 };
+    await page.route(/\/api\/v1\/admin\/push-messages\?/, (route) => {
+      listCalls += 1;
+      const done = listCalls > 1;
+      return route.fulfill(ok([{ ...message, status: done ? 'sent' : 'sending', deliveredCount: done ? 1 : 0, failedCount: 0 }], { page: 1, pageSize: 20, total: 1 }));
+    });
+    await page.route(/\/api\/v1\/admin\/push-messages\/90\/deliveries/, (route) => route.fulfill(ok([
+      { userUid: 'u-1', displayName: '王小美', householdLabel: 'TEST A 101', result: 'pending', error: null, sentAt: null },
+    ], { page: 1, pageSize: 20, total: 1 })));
+    await loginAs(page, '/push-messages');
+
+    await expect(page.getByText('送出中')).toBeVisible();
+    await expect(page.getByText('已送出', { exact: true })).toBeVisible({ timeout: 10000 });
+    expect(listCalls).toBe(2);
+
+    await page.getByRole('button', { name: '明細' }).click();
+    await expect(page.locator('.modal.show')).toContainText('排隊中');
   });
 
   test('rule types: list, add, deactivate', async ({ page }) => {
