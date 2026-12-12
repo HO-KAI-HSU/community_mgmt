@@ -6,7 +6,7 @@
         <label for="vf-household">拜訪對象</label>
         <div class="input-group">
           <input id="vf-household" v-model.trim="householdKeyword" type="search" class="form-control" placeholder="搜尋戶別，例如 A12F" @keydown.enter.prevent="searchHouseholds" />
-          <div class="input-group-append"><button type="button" class="btn btn-default" @click="searchHouseholds">搜尋</button></div>
+          <div class="input-group-append"><button type="button" class="btn btn-info" @click="searchHouseholds">查詢</button></div>
         </div>
         <select id="vf-household-select" v-model="form.householdUid" class="form-control mt-2" aria-label="選擇戶別" @change="householdChanged">
           <option value="">無特定對象（廠商、送貨等）</option>
@@ -16,7 +16,7 @@
         <div v-if="bookings.length" class="alert alert-info py-2 mt-2 mb-0" role="status" data-test="booking-hint">
           <div v-for="b in bookings" :key="b.visitorUid" class="d-flex align-items-center">
             <span>此戶今天有預約：{{ b.visitorName }} {{ b.peopleCount }} 人{{ b.expectedTime ? `，${b.expectedTime}` : '' }}</span>
-            <button type="button" class="btn btn-xs btn-primary ml-auto" @click="useBooking(b)">帶入</button>
+            <button type="button" class="btn btn-sm btn-primary ml-auto" @click="useBooking(b)">帶入</button>
           </div>
         </div>
       </div>
@@ -104,7 +104,7 @@
           <label for="vf-photo">照片</label>
           <div v-if="photo" class="d-flex align-items-center mb-1">
             <a :href="photoUrl" target="_blank" rel="noopener"><img :src="photoUrl" alt="訪客照片" class="visitor-photo mr-2" /></a>
-            <button type="button" class="btn btn-xs btn-outline-danger" @click="removePhoto">移除</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" @click="removePhoto">移除</button>
           </div>
           <input v-else id="vf-photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,.heic" class="form-control-file" :disabled="uploading" @change="choosePhoto" />
           <small v-if="uploading" class="form-text text-muted">上傳中…</small>

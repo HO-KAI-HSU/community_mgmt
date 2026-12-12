@@ -26,7 +26,7 @@
               <div class="card-header">
                 <h3 class="card-title">巡邏配置入口</h3>
                 <div class="card-tools">
-                  <button v-if="$can('patrol:edit')" type="button" class="btn btn-warning btn-sm" @click="openPatrolLineCrud('create')">新增動線</button>
+                  <button v-if="$can('patrol:edit')" type="button" class="btn btn-success btn-sm" @click="openPatrolLineCrud('create')">新增動線</button>
                   <button v-if="$can('patrol:edit')" type="button" class="btn btn-default btn-sm" @click="openPatrolPointCrud('create')">新增巡邏點</button>
                   <button v-if="$can('patrol:edit')" type="button" class="btn btn-default btn-sm" @click="openPatrolClassCrud('create')">新增班別</button>
                   <button v-if="$can('patrol:edit')" type="button" class="btn btn-default btn-sm" @click="openPatrolPersonCrud('create')">新增人員</button>

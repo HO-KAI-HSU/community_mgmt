@@ -25,7 +25,7 @@
       <div v-show="tab === 'owners'" class="pt-2">
         <div class="d-flex align-items-center mb-2">
           <span class="small text-muted">持分合計 {{ totalText }}<span v-if="remaining.n" class="ml-2">尚可分配 {{ remainingText }}</span></span>
-          <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="openOwner(null)">+ 新增</button>
+          <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="openOwner(null)">新增</button>
         </div>
         <table class="table table-sm mb-0">
           <thead><tr><th scope="col">姓名</th><th scope="col">持分</th><th scope="col">電話</th><th scope="col">綁定帳號</th><th v-if="canEdit" scope="col"></th></tr></thead>
@@ -37,8 +37,8 @@
               <td class="text-nowrap">{{ o.phone || '—' }}</td>
               <td>{{ o.account ? o.account.account : '—' }}</td>
               <td v-if="canEdit" class="text-right text-nowrap">
-                <button type="button" class="btn btn-xs btn-default mr-1" @click="openOwner(o)">編輯</button>
-                <button type="button" class="btn btn-xs btn-outline-danger" @click="removeOwner(o)">移除</button>
+                <button type="button" class="btn btn-sm btn-default mr-1" @click="openOwner(o)">編輯</button>
+                <button type="button" class="btn btn-sm btn-outline-danger" @click="removeOwner(o)">移除</button>
               </td>
             </tr>
           </tbody>
@@ -57,7 +57,7 @@
               <td class="text-nowrap">{{ dateTime(a.activatedAt) }}</td>
               <td class="text-nowrap">{{ dateTime(a.lastLoginAt) }}</td>
               <td class="text-right">{{ a.deviceCount }}</td>
-              <td v-if="canEdit" class="text-right"><button type="button" class="btn btn-xs btn-outline-danger" @click="openUnbind(a)">解除綁定</button></td>
+              <td v-if="canEdit" class="text-right"><button type="button" class="btn btn-sm btn-outline-danger" @click="openUnbind(a)">解除綁定</button></td>
             </tr>
           </tbody>
         </table>

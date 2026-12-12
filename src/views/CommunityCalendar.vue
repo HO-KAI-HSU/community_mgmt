@@ -19,7 +19,7 @@
                 <label :class="['custom-control-label small', `cat-text-${value}`]" :for="`cal-cat-${value}`">{{ label }}</label>
               </div>
             </fieldset>
-            <button v-if="$can('calendar:edit')" type="button" class="btn btn-sm btn-success ml-auto mb-1" @click="openCreate(today)">+ 新增事件</button>
+            <button v-if="$can('calendar:edit')" type="button" class="btn btn-sm btn-success ml-auto mb-1" @click="openCreate(today)">新增事件</button>
           </div>
           <div class="card-body p-2">
             <div v-if="listError" class="alert alert-danger py-2" role="alert">{{ listError }}</div>
@@ -39,7 +39,7 @@
                     >
                       <div class="d-flex justify-content-between align-items-start">
                         <span class="day-number">{{ Number(day.slice(8)) }}</span>
-                        <button v-if="$can('calendar:edit')" type="button" class="btn btn-link btn-xs p-0 add-btn" :aria-label="`在 ${day} 新增事件`" @click="openCreate(day)">+</button>
+                        <button v-if="$can('calendar:edit')" type="button" class="btn btn-link btn-sm p-0 add-btn" :aria-label="`在 ${day} 新增事件`" @click="openCreate(day)">+</button>
                       </div>
                       <button
                         v-for="event in eventsOn(day)"

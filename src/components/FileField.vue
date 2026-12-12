@@ -4,7 +4,7 @@
     <div class="d-flex align-items-center flex-wrap">
       <a v-if="modelValue" :href="resolve(modelValue.url)" target="_blank" rel="noopener" class="mr-2">{{ modelValue.fileName }}</a>
       <span v-else class="text-muted mr-2">未上傳</span>
-      <label class="btn btn-sm btn-outline-primary mb-0 mr-2" :for="inputId">{{ uploading ? '上傳中…' : modelValue ? '更換' : '上傳' }}</label>
+      <label class="btn btn-sm btn-default mb-0 mr-2" :for="inputId">{{ uploading ? '上傳中…' : modelValue ? '更換' : '上傳' }}</label>
       <button v-if="modelValue" type="button" class="btn btn-sm btn-link text-danger p-0" @click="$emit('update:modelValue', null)">移除</button>
       <input :id="inputId" type="file" class="d-none" :accept="accept" @change="onPick" />
     </div>

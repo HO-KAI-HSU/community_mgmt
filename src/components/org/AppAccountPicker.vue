@@ -13,7 +13,7 @@
         :placeholder="modelValue ? '搜尋其他帳號以更換' : '搜尋姓名、帳號或電話'"
         @keydown.enter.prevent="search"
       />
-      <div class="input-group-append"><button type="button" class="btn btn-outline-primary" @click="search">搜尋</button></div>
+      <div class="input-group-append"><button type="button" class="btn btn-info" @click="search">查詢</button></div>
     </div>
     <div v-if="error" class="text-danger small mt-1" role="alert">{{ error }}</div>
     <div v-if="searched" class="list-group mt-1 account-results">

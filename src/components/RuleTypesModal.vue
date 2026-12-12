@@ -19,8 +19,8 @@
             <td><input v-model.number="draft.sort" type="number" class="form-control form-control-sm" aria-label="排序" /></td>
             <td colspan="2"></td>
             <td class="text-right text-nowrap">
-              <button type="button" class="btn btn-xs btn-primary mr-1" @click="saveEdit(type)">儲存</button>
-              <button type="button" class="btn btn-xs btn-default" @click="editingId = null">取消</button>
+              <button type="button" class="btn btn-sm btn-primary mr-1" @click="saveEdit(type)">儲存</button>
+              <button type="button" class="btn btn-sm btn-default" @click="editingId = null">取消</button>
             </td>
           </template>
           <template v-else>
@@ -29,8 +29,8 @@
             <td><span :class="['badge', type.isActive ? 'badge-success' : 'badge-secondary']">{{ type.isActive ? '啟用' : '停用' }}</span></td>
             <td class="text-right">{{ type.ruleCount }}</td>
             <td v-if="canEdit" class="text-right text-nowrap">
-              <button type="button" class="btn btn-xs btn-default mr-1" @click="startEdit(type)">編輯</button>
-              <button type="button" class="btn btn-xs btn-default" @click="toggleActive(type)">{{ type.isActive ? '停用' : '啟用' }}</button>
+              <button type="button" class="btn btn-sm btn-default mr-1" @click="startEdit(type)">編輯</button>
+              <button type="button" class="btn btn-sm btn-default" @click="toggleActive(type)">{{ type.isActive ? '停用' : '啟用' }}</button>
             </td>
           </template>
         </tr>

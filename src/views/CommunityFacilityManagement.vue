@@ -26,7 +26,7 @@
               <div class="card-header">
                 <h3 class="card-title">公設查詢與規則入口</h3>
                 <div class="card-tools">
-                  <button v-if="$can('facility:edit')" type="button" class="btn btn-danger btn-sm" @click="openFacilityCrud('create')">新增公設</button>
+                  <button v-if="$can('facility:edit')" type="button" class="btn btn-success btn-sm" @click="openFacilityCrud('create')">新增公設</button>
                   <button type="button" class="btn btn-default btn-sm">封館設定</button>
                 </div>
               </div>

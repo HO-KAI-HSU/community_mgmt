@@ -3,7 +3,7 @@
     <div class="col-md-3 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-2">
         <strong>角色</strong>
-        <button v-if="$can('account:edit')" type="button" class="btn btn-success btn-xs" @click="openCreate">+ 新增角色</button>
+        <button v-if="$can('account:edit')" type="button" class="btn btn-success btn-sm" @click="openCreate">新增角色</button>
       </div>
       <div class="list-group" role="listbox" aria-label="角色">
         <button

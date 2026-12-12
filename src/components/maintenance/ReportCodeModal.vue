@@ -24,7 +24,7 @@
       <button v-if="!result && plan && plan.hasReportCode" type="button" class="btn btn-outline-danger mr-auto" :disabled="busy" @click="disable">停用回報碼</button>
       <button type="button" class="btn btn-default" @click="close">關閉</button>
       <template v-if="result">
-        <button type="button" class="btn btn-outline-primary" @click="download">下載 PNG</button>
+        <button type="button" class="btn btn-default" @click="download">下載 PNG</button>
         <button type="button" class="btn btn-primary" @click="print">列印</button>
       </template>
       <button v-else type="button" class="btn btn-primary" :disabled="busy" @click="generate">{{ plan && plan.hasReportCode ? '重新產生' : '產生 QR Code' }}</button>

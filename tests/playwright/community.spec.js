@@ -185,7 +185,7 @@ test.describe('community pages', () => {
     await expect(modal.getByRole('button', { name: '編輯' })).toHaveCount(0);
     await modal.getByRole('button', { name: '關閉' }).first().click();
 
-    await page.getByRole('button', { name: '+ 新增事件' }).click();
+    await page.getByRole('button', { name: '新增事件', exact: true }).click();
     modal = page.locator('.modal.show');
     await modal.getByLabel('標題').fill('管委會例會');
     await modal.getByLabel('類別').selectOption('meeting');

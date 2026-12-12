@@ -5,7 +5,7 @@
         <label for="pt-keyword" class="small text-muted mb-1">關鍵字</label>
         <div class="input-group input-group-sm">
           <input id="pt-keyword" v-model.trim="filters.keyword" type="search" class="form-control" placeholder="代碼、名稱、設備、位置" />
-          <div class="input-group-append"><button type="submit" class="btn btn-default">搜尋</button></div>
+          <div class="input-group-append"><button type="submit" class="btn btn-info">查詢</button></div>
         </div>
       </div>
       <div class="col-md-2 mb-2">
@@ -24,7 +24,7 @@
         </select>
       </div>
       <div class="col-md-5 mb-2 text-right">
-        <button v-if="$can('alarm:edit')" type="button" class="btn btn-sm btn-success" @click="edit(null)">+ 新增點位</button>
+        <button v-if="$can('alarm:edit')" type="button" class="btn btn-sm btn-success" @click="edit(null)">新增點位</button>
       </div>
     </form>
 
@@ -70,7 +70,7 @@
               </div>
               <span v-else :class="['badge', p.alertsEnabled ? 'badge-success' : 'badge-secondary']">{{ p.alertsEnabled ? '開' : '關' }}</span>
             </td>
-            <td v-if="$can('alarm:edit')" class="text-right"><button type="button" class="btn btn-xs btn-default" @click="edit(p)">編輯</button></td>
+            <td v-if="$can('alarm:edit')" class="text-right"><button type="button" class="btn btn-sm btn-default" @click="edit(p)">編輯</button></td>
           </tr>
         </tbody>
       </table>

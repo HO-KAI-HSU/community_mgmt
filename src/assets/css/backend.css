@@ -493,3 +493,14 @@ margin-left: 10px;
   height: 300px;
   line-height: 300px;
 }
+/* Buttons (docs/admin-ui-guidelines.md §1.9): the legacy pages' spacing everywhere.
+   Buttons in a table row are 0.4rem apart, like .table-actions; the last one has no gap
+   so right-aligned action columns line up. The !important beats Bootstrap's .mr-1. */
+.content-wrapper .table td .btn,
+.modal .table td .btn {
+  margin-right: 0.4rem !important;
+}
+.content-wrapper .table td .btn:last-child,
+.modal .table td .btn:last-child {
+  margin-right: 0 !important;
+}

@@ -206,7 +206,7 @@ test.describe('fees', () => {
     const modal = page.locator('.modal.show');
     await modal.locator('label[for="fhm-fixed"]').click();
     await modal.getByRole('spinbutton', { name: '固定金額' }).fill('5000');
-    await modal.getByRole('button', { name: '+ 加項目' }).click();
+    await modal.getByRole('button', { name: '加項目' }).click();
     await modal.getByLabel('附加項目 1').selectOption('2');
     await modal.getByLabel('數量 1').fill('2');
     await modal.getByLabel('備註').fill('店面');

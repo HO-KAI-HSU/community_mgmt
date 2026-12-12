@@ -40,7 +40,7 @@
               <!-- Items -->
               <div v-show="tab === 'items'">
                 <div v-if="canEdit" class="text-right mb-2">
-                  <button type="button" class="btn btn-sm btn-success" @click="addOpen = true">+ 加入項目</button>
+                  <button type="button" class="btn btn-sm btn-success" @click="addOpen = true">加入項目</button>
                 </div>
                 <div class="table-responsive">
                   <table class="table table-sm table-hover mb-0">
@@ -71,10 +71,10 @@
                         <td :class="{ 'text-danger': item.overdueCount }">{{ item.nextDueDate || '—' }}</td>
                         <td>{{ item.lastPerformedOn || '—' }}</td>
                         <td class="text-right text-nowrap">
-                          <button v-if="canRecord" type="button" class="btn btn-xs btn-default mr-1" @click="openRecord(item)">代登</button>
+                          <button v-if="canRecord" type="button" class="btn btn-sm btn-default mr-1" @click="openRecord(item)">代登</button>
                           <template v-if="canEdit">
-                            <button type="button" class="btn btn-xs btn-default mr-1" @click="openItemEdit(item)">編輯</button>
-                            <button type="button" class="btn btn-xs btn-outline-danger" @click="removeItem(item)">刪除</button>
+                            <button type="button" class="btn btn-sm btn-default mr-1" @click="openItemEdit(item)">編輯</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" @click="removeItem(item)">刪除</button>
                           </template>
                         </td>
                       </tr>
@@ -196,7 +196,7 @@
       <template #footer>
         <button type="button" class="btn btn-default" @click="schedule.open = false">關閉</button>
         <template v-if="schedule.item && ['pending', 'overdue'].includes(schedule.item.status) && active">
-          <button v-if="canEdit && !schedule.skipping" type="button" class="btn btn-outline-secondary" @click="schedule.skipping = true">略過</button>
+          <button v-if="canEdit && !schedule.skipping" type="button" class="btn btn-default" @click="schedule.skipping = true">略過</button>
           <button v-if="schedule.skipping" type="button" class="btn btn-secondary" @click="skip">確認略過</button>
           <button v-if="canRecord && !schedule.skipping" type="button" class="btn btn-primary" @click="recordFromSchedule">代登紀錄</button>
         </template>

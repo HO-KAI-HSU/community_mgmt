@@ -76,7 +76,7 @@
               <td><span :class="['badge', taskBadges[t.status] || 'badge-light']">{{ t.statusName || t.status }}</span></td>
               <td class="text-right">{{ t.lateCount }}</td>
               <td class="text-right">{{ t.issueCount }}</td>
-              <td class="text-right"><button type="button" class="btn btn-xs btn-default" @click="showTask(t)">打卡明細</button></td>
+              <td class="text-right"><button type="button" class="btn btn-sm btn-default" @click="showTask(t)">打卡明細</button></td>
             </tr>
           </tbody>
         </table>
@@ -121,7 +121,7 @@
                 <template v-if="r.handledAt">{{ r.handledBy ? r.handledBy.displayName : '' }} {{ fmt(r.handledAt) }}</template>
                 <div v-if="r.handlingNote" class="text-muted">{{ r.handlingNote }}</div>
               </td>
-              <td v-if="$can('patrol:edit')" class="text-right"><button type="button" class="btn btn-xs btn-default" @click="openIssue(r)">處理</button></td>
+              <td v-if="$can('patrol:edit')" class="text-right"><button type="button" class="btn btn-sm btn-default" @click="openIssue(r)">處理</button></td>
             </tr>
           </tbody>
         </table>

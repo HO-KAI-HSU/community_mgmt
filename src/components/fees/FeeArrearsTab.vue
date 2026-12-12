@@ -48,8 +48,8 @@
             <td class="text-right">{{ a.maxOverdueDays }}</td>
             <td class="text-nowrap small">{{ fmt(a.lastRemindedAt) || '—' }}</td>
             <td v-if="$can('fee:edit')" class="text-right text-nowrap">
-              <button type="button" class="btn btn-xs btn-outline-primary mr-1" @click="remind(a)">提醒</button>
-              <button type="button" class="btn btn-xs btn-primary" @click="paying = a">收款</button>
+              <button type="button" class="btn btn-sm btn-default mr-1" @click="remind(a)">提醒</button>
+              <button type="button" class="btn btn-sm btn-primary" @click="paying = a">收款</button>
             </td>
           </tr>
         </tbody>

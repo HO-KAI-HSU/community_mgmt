@@ -12,7 +12,7 @@
             <td class="text-right">{{ settings.upcoming.unitPricePerPing }} 元</td>
             <td class="text-right">每月 {{ settings.upcoming.dueDay }} 日</td>
             <td>{{ settings.upcoming.autoGenerate ? '是' : '否' }}</td>
-            <td class="text-right"><button v-if="canEdit" type="button" class="btn btn-xs btn-outline-danger" @click="cancelUpcoming">取消</button></td>
+            <td class="text-right"><button v-if="canEdit" type="button" class="btn btn-sm btn-outline-danger" @click="cancelUpcoming">取消</button></td>
           </tr>
           <tr v-if="settings && settings.current" class="font-weight-bold">
             <td>{{ settings.current.effectiveMonth }} <span class="badge badge-success">目前</span></td>
@@ -63,7 +63,7 @@
     <div class="col-lg-6 mb-3">
       <div class="d-flex align-items-center mb-2">
         <h6 class="mb-0">附加收費項目</h6>
-        <button v-if="canEdit" type="button" class="btn btn-xs btn-success ml-auto" @click="editItem(null)">+ 新增項目</button>
+        <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="editItem(null)">新增項目</button>
       </div>
       <div v-if="itemsError" class="alert alert-danger py-2" role="alert">{{ itemsError }}</div>
       <table class="table table-sm mb-0" data-test="fee-items">
@@ -78,7 +78,7 @@
               <span v-else>0</span>
             </td>
             <td><span :class="['badge', i.isActive ? 'badge-success' : 'badge-secondary']">{{ i.isActive ? '使用中' : '停用' }}</span></td>
-            <td v-if="canEdit" class="text-right"><button type="button" class="btn btn-xs btn-default" @click="editItem(i)">編輯</button></td>
+            <td v-if="canEdit" class="text-right"><button type="button" class="btn btn-sm btn-default" @click="editItem(i)">編輯</button></td>
           </tr>
         </tbody>
       </table>

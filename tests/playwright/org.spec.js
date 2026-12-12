@@ -61,7 +61,7 @@ test.describe('organization pages', () => {
     await page.getByRole('button', { name: '編輯', exact: true }).first().click();
     const m = page.locator('.modal.show');
     await m.locator('#sf-account').fill('保全');
-    await m.getByRole('button', { name: '搜尋' }).click();
+    await m.getByRole('button', { name: '查詢' }).click();
     await expect(m.getByRole('button', { name: /林保全（lin_g）/ })).toBeDisabled();
     await expect(m.getByText('已綁定在職人員：林保全')).toBeVisible();
     await m.getByRole('button', { name: /陳保全（chen_g）/ }).click();
@@ -128,7 +128,7 @@ test.describe('organization pages', () => {
     await loginAs(page, '/directory');
 
     await expect(page.locator('tr', { hasText: '大同水電' })).toContainText('是');
-    await page.getByRole('button', { name: '+ 新增' }).click();
+    await page.getByRole('button', { name: '新增', exact: true }).click();
     const m = page.locator('.modal.show');
     await m.getByRole('button', { name: '儲存' }).click();
     await expect(m.getByText('請填寫類別、名稱與電話')).toBeVisible();

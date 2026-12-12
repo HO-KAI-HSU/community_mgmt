@@ -44,7 +44,7 @@
                 <div class="col-md-3 mb-2 text-md-right">
                   <button type="submit" class="btn btn-sm btn-primary mr-1">查詢</button>
                   <button v-if="$can('staff:export')" type="button" class="btn btn-sm btn-default mr-1" @click="exportList">匯出</button>
-                  <button v-if="$can('staff:edit')" type="button" class="btn btn-sm btn-success" @click="formOpen = true">+ 新增人員</button>
+                  <button v-if="$can('staff:edit')" type="button" class="btn btn-sm btn-success" @click="formOpen = true">新增人員</button>
                 </div>
               </form>
 
@@ -101,7 +101,7 @@
                         <div class="input-group input-group-sm">
                           <input v-model.number="graceDraft[s.id]" type="number" min="0" max="120" class="form-control" :aria-label="`${s.name} 遲到寬限分鐘`" :disabled="!$can('staff:edit')" />
                           <div v-if="$can('staff:edit')" class="input-group-append">
-                            <button type="button" class="btn btn-outline-primary" :disabled="graceDraft[s.id] === s.lateGraceMinutes" @click="saveGrace(s)">儲存</button>
+                            <button type="button" class="btn btn-default" :disabled="graceDraft[s.id] === s.lateGraceMinutes" @click="saveGrace(s)">儲存</button>
                           </div>
                         </div>
                       </td>

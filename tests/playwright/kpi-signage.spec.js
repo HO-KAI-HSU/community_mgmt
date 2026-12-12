@@ -95,7 +95,7 @@ test.describe('C-4', () => {
     const row = page.locator('tr[data-signage="1"]');
     await expect(row).toContainText('離線超過 1 小時');
 
-    await page.getByRole('button', { name: '+ 新增看板' }).click();
+    await page.getByRole('button', { name: '新增看板' }).click();
     let modal = page.locator('.modal.show');
     await modal.getByLabel('名稱').fill('B 棟大廳');
     // AdminLTE hides the custom checkbox inputs; click their labels.

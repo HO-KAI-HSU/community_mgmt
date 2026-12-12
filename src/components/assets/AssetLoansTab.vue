@@ -69,7 +69,7 @@
               <span v-else class="badge badge-warning">未歸還</span>
             </td>
             <td v-if="$can('asset:edit')" class="text-right">
-              <button v-if="!loan.returnedAt" type="button" class="btn btn-xs btn-default" @click="openReturn(loan)">歸還</button>
+              <button v-if="!loan.returnedAt" type="button" class="btn btn-sm btn-default" @click="openReturn(loan)">歸還</button>
             </td>
           </tr>
         </tbody>

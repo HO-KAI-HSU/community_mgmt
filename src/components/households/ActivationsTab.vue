@@ -24,8 +24,8 @@
             <td class="text-nowrap">{{ dateTime(a.registeredAt) }}</td>
             <td><span v-if="a.hasActiveCode" class="badge badge-info" title="使用者已在 APP 產生開通 QR，可能正在等候當面開通">等候中</span></td>
             <td v-if="canEdit" class="text-right text-nowrap">
-              <button type="button" class="btn btn-xs btn-success mr-1" @click="openApprove(a)">開通</button>
-              <button type="button" class="btn btn-xs btn-outline-danger" @click="openReject(a)">不通過</button>
+              <button type="button" class="btn btn-sm btn-success mr-1" @click="openApprove(a)">開通</button>
+              <button type="button" class="btn btn-sm btn-outline-danger" @click="openReject(a)">不通過</button>
             </td>
           </tr>
         </tbody>
@@ -40,7 +40,7 @@
           <label for="ap-hh">戶別 <span class="text-danger">*</span></label>
           <div class="input-group">
             <input id="ap-hh" v-model.trim="approve.keyword" type="search" class="form-control" placeholder="搜尋戶別" @keydown.enter.prevent="searchHouseholds" />
-            <div class="input-group-append"><button type="button" class="btn btn-outline-primary" @click="searchHouseholds">搜尋</button></div>
+            <div class="input-group-append"><button type="button" class="btn btn-info" @click="searchHouseholds">查詢</button></div>
           </div>
           <select v-model="approve.householdUid" class="form-control mt-2" aria-label="選擇戶別">
             <option value="">請選擇戶別</option>

@@ -20,7 +20,7 @@
               </div>
               <div class="col-md-5 mb-2 text-md-right">
                 <button type="submit" class="btn btn-sm btn-primary mr-1">查詢</button>
-                <button v-if="canEdit" type="button" class="btn btn-sm btn-success" @click="openForm(null)">+ 新增</button>
+                <button v-if="canEdit" type="button" class="btn btn-sm btn-success" @click="openForm(null)">新增</button>
               </div>
             </form>
             <div v-if="error" class="alert alert-danger py-2" role="alert">{{ error }}</div>
@@ -37,8 +37,8 @@
                     <td>{{ d.address || '—' }}</td>
                     <td>{{ d.visibleToResidents ? '是' : '僅內部' }}</td>
                     <td v-if="canEdit" class="text-right text-nowrap">
-                      <button type="button" class="btn btn-xs btn-default mr-1" @click="openForm(d)">編輯</button>
-                      <button type="button" class="btn btn-xs btn-outline-danger" @click="remove(d)">刪除</button>
+                      <button type="button" class="btn btn-sm btn-default mr-1" @click="openForm(d)">編輯</button>
+                      <button type="button" class="btn btn-sm btn-outline-danger" @click="remove(d)">刪除</button>
                     </td>
                   </tr>
                 </tbody>

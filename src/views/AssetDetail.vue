@@ -70,7 +70,7 @@
                     <td class="text-right">{{ loan.quantity }}</td>
                     <td>{{ formatTime(loan.loanedAt) }}</td>
                     <td :class="{ 'text-danger font-weight-bold': loan.overdue }">{{ formatTime(loan.dueAt) }}<span v-if="loan.overdue">（逾期）</span></td>
-                    <td v-if="$can('asset:edit')" class="text-right"><button type="button" class="btn btn-xs btn-default" @click="openReturn(loan)">歸還</button></td>
+                    <td v-if="$can('asset:edit')" class="text-right"><button type="button" class="btn btn-sm btn-default" @click="openReturn(loan)">歸還</button></td>
                   </tr>
                 </tbody>
               </table>

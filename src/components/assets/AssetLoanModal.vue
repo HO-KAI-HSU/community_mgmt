@@ -10,7 +10,7 @@
         <div class="input-group">
           <input id="al-household" v-model.trim="householdKeyword" type="search" class="form-control" placeholder="搜尋戶別，非住戶可不填" @keydown.enter.prevent="searchHouseholds" />
           <div class="input-group-append">
-            <button type="button" class="btn btn-outline-primary" @click="searchHouseholds">搜尋</button>
+            <button type="button" class="btn btn-info" @click="searchHouseholds">查詢</button>
           </div>
         </div>
         <select v-if="households.length" v-model="form.householdUid" class="form-control mt-2" aria-label="戶別">

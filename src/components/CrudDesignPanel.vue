@@ -59,7 +59,7 @@
         <div class="col-md-4 d-flex align-items-end">
           <button
             type="button"
-            class="btn btn-outline-secondary btn-block"
+            class="btn btn-default btn-block"
             :disabled="mode === 'create' || !selectedItem"
             @click="syncDraftFromSelected"
           >
@@ -122,7 +122,7 @@
                 />
                 <div class="text-center">
                   <div class="font-weight-bold mb-2">拖曳檔案到此處，或點選上傳</div>
-                  <button type="button" class="btn btn-outline-primary btn-sm" @click.stop="triggerFileInput(field.key)">
+                  <button type="button" class="btn btn-default btn-sm" @click.stop="triggerFileInput(field.key)">
                     選擇檔案
                   </button>
                   <div class="text-muted small mt-2">{{ field.placeholder || '可上傳多個檔案' }}</div>

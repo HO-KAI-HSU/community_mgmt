@@ -29,7 +29,7 @@
       <div class="col-md-3 mb-2 text-md-right">
         <button type="submit" class="btn btn-sm btn-primary mr-1">查詢</button>
         <button v-if="$can('account:export')" type="button" class="btn btn-sm btn-default mr-1" @click="exportList">匯出 Excel</button>
-        <button v-if="$can('account:edit')" type="button" class="btn btn-sm btn-success" @click="openAssign">+ 指派後台身分</button>
+        <button v-if="$can('account:edit')" type="button" class="btn btn-sm btn-success" @click="openAssign">指派後台身分</button>
       </div>
     </form>
 
@@ -70,15 +70,15 @@
               </span>
             </td>
             <td v-if="$can('account:edit')" class="text-right text-nowrap">
-              <button type="button" class="btn btn-default btn-xs mr-1" @click="openEdit(item)">編輯</button>
+              <button type="button" class="btn btn-default btn-sm mr-1" @click="openEdit(item)">編輯</button>
               <button
                 v-if="item.staffStatus === 'active'"
                 type="button"
-                class="btn btn-default btn-xs mr-1"
+                class="btn btn-default btn-sm mr-1"
                 title="撤銷這個帳號所有後台登入"
                 @click="revokeSessions(item)"
               >登出全部</button>
-              <button v-if="!isSelf(item)" type="button" class="btn btn-outline-danger btn-xs" @click="removeStaff(item)">移除</button>
+              <button v-if="!isSelf(item)" type="button" class="btn btn-outline-danger btn-sm" @click="removeStaff(item)">移除</button>
             </td>
           </tr>
         </tbody>
@@ -95,7 +95,7 @@
         <div class="input-group mb-2">
           <input id="assign-keyword" v-model.trim="assign.keyword" type="search" class="form-control" placeholder="姓名或帳號" @keydown.enter.prevent="searchCandidates" />
           <div class="input-group-append">
-            <button type="button" class="btn btn-outline-primary" @click="searchCandidates">搜尋</button>
+            <button type="button" class="btn btn-info" @click="searchCandidates">查詢</button>
           </div>
         </div>
         <div v-if="assign.searched" class="list-group mb-3 candidate-list">

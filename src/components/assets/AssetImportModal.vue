@@ -2,7 +2,7 @@
   <app-modal :show="show" title="Excel 匯入資產" size="lg" @close="close">
     <div class="d-flex flex-wrap align-items-center mb-3">
       <button type="button" class="btn btn-sm btn-default mr-2 mb-1" @click="downloadTemplate"><i class="fas fa-download"></i> 下載匯入範本</button>
-      <button type="button" class="btn btn-sm btn-outline-primary mr-2 mb-1" :disabled="busy" @click="$refs.file.click()"><i class="fas fa-file-excel"></i> 選擇檔案</button>
+      <button type="button" class="btn btn-sm btn-default mr-2 mb-1" :disabled="busy" @click="$refs.file.click()"><i class="fas fa-file-excel"></i> 選擇檔案</button>
       <span class="small text-muted mb-1">{{ file ? file.name : 'xlsx，最多 2,000 列、5 MB' }}</span>
       <input ref="file" type="file" class="d-none" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" @change="onFile" />
     </div>

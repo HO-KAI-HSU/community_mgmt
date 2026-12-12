@@ -4,7 +4,7 @@
       <button
         v-if="!disabled"
         type="button"
-        class="btn btn-sm btn-outline-primary mr-2"
+        class="btn btn-sm btn-default mr-2"
         :disabled="uploading || modelValue.length >= max"
         @click="$refs.input.click()"
       >
@@ -24,9 +24,9 @@
           <i class="fas fa-paperclip mr-1"></i>{{ file.fileName }}
         </a>
         <div v-if="!disabled" class="item-actions">
-          <button type="button" class="btn btn-xs btn-light" :disabled="index === 0" :aria-label="`${file.fileName} 往前`" @click="move(index, -1)">‹</button>
-          <button type="button" class="btn btn-xs btn-light" :disabled="index === modelValue.length - 1" :aria-label="`${file.fileName} 往後`" @click="move(index, 1)">›</button>
-          <button type="button" class="btn btn-xs btn-light text-danger" :aria-label="`移除 ${file.fileName}`" @click="remove(index)">×</button>
+          <button type="button" class="btn btn-sm btn-light" :disabled="index === 0" :aria-label="`${file.fileName} 往前`" @click="move(index, -1)">‹</button>
+          <button type="button" class="btn btn-sm btn-light" :disabled="index === modelValue.length - 1" :aria-label="`${file.fileName} 往後`" @click="move(index, 1)">›</button>
+          <button type="button" class="btn btn-sm btn-light text-danger" :aria-label="`移除 ${file.fileName}`" @click="remove(index)">×</button>
         </div>
       </li>
     </ul>

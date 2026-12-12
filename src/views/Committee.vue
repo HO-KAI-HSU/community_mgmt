@@ -11,7 +11,7 @@
               <option v-for="t in terms" :key="t.id" :value="t.id">{{ t.name }}（{{ t.startDate }} ~ {{ t.endDate }}）{{ t.isCurrent ? '・本屆' : '' }}</option>
             </select>
             <button v-if="canEdit && term" type="button" class="btn btn-sm btn-default mr-2" @click="openTerm(term)">編輯屆別</button>
-            <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="openTerm(null)">+ 新增屆別</button>
+            <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="openTerm(null)">新增屆別</button>
           </div>
           <div class="card-body">
             <div v-if="error" class="alert alert-danger py-2" role="alert">{{ error }}</div>
@@ -19,7 +19,7 @@
             <template v-if="term">
               <div class="d-flex align-items-center mb-2">
                 <span class="text-muted small">委員 {{ term.memberCount }} 位・已綁定 APP {{ term.boundCount }} 位</span>
-                <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="openMember(null)">+ 新增委員</button>
+                <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="openMember(null)">新增委員</button>
               </div>
               <div class="table-responsive">
                 <table class="table table-sm mb-0">
@@ -34,8 +34,8 @@
                       <td>{{ m.account ? '已綁定' : '未綁定' }}</td>
                       <td><span :class="['badge', m.status === 'resigned' ? 'badge-secondary' : 'badge-success']">{{ m.status === 'resigned' ? '卸任' : '在任' }}</span></td>
                       <td v-if="canEdit" class="text-right text-nowrap">
-                        <button type="button" class="btn btn-xs btn-default mr-1" @click="openMember(m)">編輯</button>
-                        <button v-if="m.status !== 'resigned'" type="button" class="btn btn-xs btn-outline-danger" @click="resign(m)">卸任</button>
+                        <button type="button" class="btn btn-sm btn-default mr-1" @click="openMember(m)">編輯</button>
+                        <button v-if="m.status !== 'resigned'" type="button" class="btn btn-sm btn-outline-danger" @click="resign(m)">卸任</button>
                       </td>
                     </tr>
                   </tbody>
@@ -90,7 +90,7 @@
           <label for="mf-hh">戶別</label>
           <div class="input-group">
             <input id="mf-hh" v-model.trim="householdKeyword" type="search" class="form-control" placeholder="搜尋戶別" @keydown.enter.prevent="searchHouseholds" />
-            <div class="input-group-append"><button type="button" class="btn btn-outline-primary" @click="searchHouseholds">搜尋</button></div>
+            <div class="input-group-append"><button type="button" class="btn btn-info" @click="searchHouseholds">查詢</button></div>
           </div>
           <select v-model="memberForm.householdUid" class="form-control mt-2" aria-label="選擇戶別">
             <option value="">不指定</option>

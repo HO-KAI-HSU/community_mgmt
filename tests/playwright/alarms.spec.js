@@ -141,7 +141,7 @@ test.describe('alarms', () => {
     await loginAs(page, '/alarms', guard);
     await expect(page.getByRole('tab', { name: '來源與金鑰' })).toHaveCount(0);
 
-    await page.getByRole('button', { name: '+ 人工登錄' }).click();
+    await page.getByRole('button', { name: '人工登錄' }).click();
     const modal = page.locator('.modal.show');
     await modal.getByLabel('訊息').fill('地下室積水');
     await modal.getByRole('button', { name: '登錄' }).click();
@@ -210,7 +210,7 @@ test.describe('alarms', () => {
     await expect(row).toContainText('ak_test');
     await expect(row).toContainText('簽章錯誤');
 
-    await page.getByRole('button', { name: '+ 新增來源' }).click();
+    await page.getByRole('button', { name: '新增來源' }).click();
     let modal = page.locator('.modal.show');
     await modal.getByLabel('來源名稱').fill('ZZF 測試來源');
     await modal.getByLabel('IP 白名單').fill('10.0.0.0/24\nbad-ip');

@@ -24,7 +24,7 @@
         <div class="input-group input-group-sm mt-2" style="max-width: 280px">
           <input v-model.trim="customCategory" type="text" maxlength="20" class="form-control" placeholder="其他類別（自填）" aria-label="自填服務類別" @keydown.enter.prevent="addCategory" />
           <div class="input-group-append">
-            <button type="button" class="btn btn-outline-secondary" :disabled="!customCategory" @click="addCategory">加入</button>
+            <button type="button" class="btn btn-default" :disabled="!customCategory" @click="addCategory">加入</button>
           </div>
         </div>
         <div v-if="errors.serviceCategories" class="text-danger small mt-1">{{ errors.serviceCategories }}</div>

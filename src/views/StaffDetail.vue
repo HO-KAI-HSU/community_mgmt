@@ -33,7 +33,7 @@
           <div class="card">
             <div class="card-header d-flex align-items-center">
               <h3 class="card-title">證照</h3>
-              <button v-if="$can('staff:edit')" type="button" class="btn btn-sm btn-success ml-auto" @click="openLicense(null)">+ 新增證照</button>
+              <button v-if="$can('staff:edit')" type="button" class="btn btn-sm btn-success ml-auto" @click="openLicense(null)">新增證照</button>
             </div>
             <div class="card-body p-0">
               <table class="table table-sm mb-0">
@@ -46,8 +46,8 @@
                     <td>{{ l.expiresOn || '—' }} <span v-if="l.expiresOn" :class="['small ml-1', expiry(l.daysToExpire).className]">{{ expiry(l.daysToExpire).text }}</span></td>
                     <td><a v-if="l.file" :href="resolve(l.file.url)" target="_blank" rel="noopener">{{ l.file.fileName }}</a></td>
                     <td v-if="$can('staff:edit')" class="text-right text-nowrap">
-                      <button type="button" class="btn btn-xs btn-default mr-1" @click="openLicense(l)">編輯</button>
-                      <button type="button" class="btn btn-xs btn-outline-danger" @click="removeLicense(l)">刪除</button>
+                      <button type="button" class="btn btn-sm btn-default mr-1" @click="openLicense(l)">編輯</button>
+                      <button type="button" class="btn btn-sm btn-outline-danger" @click="removeLicense(l)">刪除</button>
                     </td>
                   </tr>
                 </tbody>

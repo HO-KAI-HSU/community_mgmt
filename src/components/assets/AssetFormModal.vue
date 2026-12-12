@@ -106,7 +106,7 @@
         <div class="d-flex align-items-center">
           <img v-if="photoPreview" :src="photoPreview" alt="資產照片" class="asset-photo mr-3" />
           <div>
-            <button type="button" class="btn btn-sm btn-outline-primary mr-2" :disabled="uploading" @click="$refs.photo.click()">
+            <button type="button" class="btn btn-sm btn-default mr-2" :disabled="uploading" @click="$refs.photo.click()">
               <i :class="uploading ? 'fas fa-spinner fa-spin' : 'fas fa-camera'"></i> {{ photoPreview ? '更換' : '上傳' }}
             </button>
             <button v-if="photoPreview" type="button" class="btn btn-sm btn-link text-danger" @click="removePhoto">移除照片</button>

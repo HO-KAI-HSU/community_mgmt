@@ -5,7 +5,7 @@
         v-for="(label, value) in statusLabels"
         :key="value"
         type="button"
-        :class="['btn btn-sm mr-2 mb-2', filters.status === value ? 'btn-primary' : 'btn-outline-secondary']"
+        :class="['btn btn-sm mr-2 mb-2', filters.status === value ? 'btn-primary' : 'btn-default']"
         :aria-pressed="filters.status === value"
         @click="toggleStatus(value)"
       >
@@ -46,7 +46,7 @@
     <div class="d-flex flex-wrap justify-content-end mb-2">
       <button v-if="$can('asset:edit')" type="button" class="btn btn-sm btn-default mr-1 mb-1" @click="importOpen = true">Excel 匯入</button>
       <button v-if="$can('asset:export')" type="button" class="btn btn-sm btn-default mr-1 mb-1" @click="exportList">匯出 Excel</button>
-      <button v-if="$can('asset:edit')" type="button" class="btn btn-sm btn-success mb-1" @click="formOpen = true">+ 登記資產</button>
+      <button v-if="$can('asset:edit')" type="button" class="btn btn-sm btn-success mb-1" @click="formOpen = true">登記資產</button>
     </div>
 
     <div v-if="listError" class="alert alert-danger py-2" role="alert">{{ listError }}</div>
@@ -83,11 +83,11 @@
             </td>
             <td><span :class="['badge', statusBadges[item.status] || 'badge-light']">{{ item.statusName || statusLabels[item.status] }}</span></td>
             <td class="text-right text-nowrap">
-              <router-link :to="`/community/assets/${item.assetUid}`" class="btn btn-xs btn-default">查看</router-link>
+              <router-link :to="`/community/assets/${item.assetUid}`" class="btn btn-sm btn-default">查看</router-link>
               <button
                 v-if="$can('asset:edit') && canLoan(item)"
                 type="button"
-                class="btn btn-xs btn-default ml-1"
+                class="btn btn-sm btn-default ml-1"
                 @click="openLoan(item)"
               >借出</button>
             </td>

@@ -25,12 +25,12 @@
         <label for="fb-keyword" class="small text-muted mb-1">關鍵字</label>
         <div class="input-group input-group-sm">
           <input id="fb-keyword" v-model.trim="filters.keyword" type="search" class="form-control" placeholder="戶別、收據號碼" />
-          <div class="input-group-append"><button type="submit" class="btn btn-default">查詢</button></div>
+          <div class="input-group-append"><button type="submit" class="btn btn-info">查詢</button></div>
         </div>
       </div>
       <div class="col mb-2 text-right text-nowrap">
         <template v-if="$can('fee:edit')">
-          <button type="button" class="btn btn-sm btn-outline-secondary mr-1" @click="recalculateMonth">整月重算</button>
+          <button type="button" class="btn btn-sm btn-default mr-1" @click="recalculateMonth">整月重算</button>
           <button type="button" class="btn btn-sm btn-success mr-1" @click="generateOpen = true">產生帳單</button>
         </template>
         <button v-if="$can('fee:export')" type="button" class="btn btn-sm btn-default" @click="exportList">匯出</button>
@@ -71,8 +71,8 @@
             <td><span :class="['badge', statusBadge(b)]">{{ statusText(b) }}</span></td>
             <td class="text-nowrap">{{ b.lastPaidOn ? b.lastPaidOn.slice(5) : '—' }}</td>
             <td class="text-right text-nowrap">
-              <button v-if="$can('fee:edit') && b.balance > 0 && b.status !== 'void'" type="button" class="btn btn-xs btn-primary mr-1" @click="pay(b)">登錄繳費</button>
-              <button type="button" class="btn btn-xs btn-default" @click="detailUid = b.billUid">明細</button>
+              <button v-if="$can('fee:edit') && b.balance > 0 && b.status !== 'void'" type="button" class="btn btn-sm btn-primary mr-1" @click="pay(b)">登錄繳費</button>
+              <button type="button" class="btn btn-sm btn-default" @click="detailUid = b.billUid">明細</button>
             </td>
           </tr>
         </tbody>

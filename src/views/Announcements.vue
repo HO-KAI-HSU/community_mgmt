@@ -36,7 +36,7 @@
               <div class="col-md-3 mb-2 text-md-right">
                 <button type="submit" class="btn btn-sm btn-primary mr-1">查詢</button>
                 <button v-if="$can('announcement:export')" type="button" class="btn btn-sm btn-default mr-1" @click="exportList">匯出 Excel</button>
-                <router-link v-if="$can('announcement:edit')" to="/announcements/new" class="btn btn-sm btn-success">+ 新增公告</router-link>
+                <router-link v-if="$can('announcement:edit')" to="/announcements/new" class="btn btn-sm btn-success">新增公告</router-link>
               </div>
             </form>
 
@@ -71,7 +71,7 @@
                     <td><span :class="['badge', statusBadges[item.status] || 'badge-light']">{{ statusLabels[item.status] || item.status }}</span></td>
                     <td class="text-right">{{ item.isPublished ? item.visitCount : '—' }}</td>
                     <td class="text-right">
-                      <router-link :to="`/announcements/${item.announcementUid}`" class="btn btn-xs btn-default">
+                      <router-link :to="`/announcements/${item.announcementUid}`" class="btn btn-sm btn-default">
                         {{ $can('announcement:edit') ? '編輯' : '查看' }}
                       </router-link>
                     </td>

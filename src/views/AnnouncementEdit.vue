@@ -115,7 +115,7 @@
       <p v-else class="mb-0">{{ publishDialog.reason }}</p>
       <template #footer>
         <button type="button" class="btn btn-default" @click="publishDialog.open = false">取消</button>
-        <button type="button" :class="['btn', publishDialog.canPush ? 'btn-outline-primary' : 'btn-primary']" :disabled="busy" @click="publish(false)">只上架</button>
+        <button type="button" :class="['btn', publishDialog.canPush ? 'btn-default' : 'btn-primary']" :disabled="busy" @click="publish(false)">只上架</button>
         <button v-if="publishDialog.canPush" type="button" class="btn btn-primary" :disabled="busy" @click="publish(true)">上架並推播</button>
       </template>
     </app-modal>

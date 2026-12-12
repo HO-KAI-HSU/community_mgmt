@@ -93,12 +93,12 @@ test.describe('visitors', () => {
     });
     await loginAs(page, '/visitors');
 
-    await page.getByRole('button', { name: '+ 櫃台登記' }).click();
+    await page.getByRole('button', { name: '櫃台登記' }).click();
     const modal = page.locator('.modal.show');
     await modal.getByLabel('證件類型').selectOption('passport');
     await modal.getByLabel('證件後 4 碼').fill('A123');
     await modal.getByLabel('拜訪對象').fill('A12F');
-    await modal.getByRole('button', { name: '搜尋' }).click();
+    await modal.getByRole('button', { name: '查詢' }).click();
     await expect(modal.locator('[data-test="booking-hint"]')).toContainText('張小姐 1 人，14:00');
     await modal.getByRole('button', { name: '帶入' }).click();
     await expect(modal.locator('[data-test="arrive-summary"]')).toContainText('張小姐');
@@ -140,7 +140,7 @@ test.describe('visitors', () => {
     await page.locator('tr[data-visitor="v2"]').getByRole('button', { name: '還原在場' }).click();
     await expect.poll(() => undone).toBe(true);
 
-    await page.getByRole('button', { name: '+ 櫃台登記' }).click();
+    await page.getByRole('button', { name: '櫃台登記' }).click();
     const modal = page.locator('.modal.show');
     await expect(modal.getByLabel('通知住戶（無特定對象時不通知）')).toBeDisabled();
     await modal.getByLabel('訪客姓名').fill('永大機電');

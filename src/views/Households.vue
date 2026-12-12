@@ -96,7 +96,7 @@
                   <div class="d-flex flex-wrap justify-content-end mb-2">
                     <button v-if="$can('household:edit')" type="button" class="btn btn-sm btn-default mr-1 mb-1" @click="importOpen = true">Excel 匯入</button>
                     <button v-if="$can('household:export')" type="button" class="btn btn-sm btn-default mr-1 mb-1" @click="exportList">匯出 Excel</button>
-                    <button v-if="$can('household:edit')" type="button" class="btn btn-sm btn-success mb-1" @click="formOpen = true">+ 新增戶別</button>
+                    <button v-if="$can('household:edit')" type="button" class="btn btn-sm btn-success mb-1" @click="formOpen = true">新增戶別</button>
                   </div>
                   <div v-if="listError" class="alert alert-danger py-2" role="alert">{{ listError }}</div>
                   <div class="table-responsive">

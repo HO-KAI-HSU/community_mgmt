@@ -57,7 +57,7 @@ test.describe('maintenance and vendor documents', () => {
 
     await expect(page.locator('tr', { hasText: '2026 電梯保養' })).toContainText('12 / 10');
     await expect(page.locator('tr', { hasText: '2026 電梯保養' })).toContainText('逾期 1');
-    await page.getByRole('button', { name: '+ 新增計畫' }).click();
+    await page.getByRole('button', { name: '新增計畫' }).click();
     const m = page.locator('.modal.show');
     await m.getByLabel('計畫名稱').fill('2027 消防檢修');
     await m.getByLabel('廠商').selectOption('v-1');
@@ -88,7 +88,7 @@ test.describe('maintenance and vendor documents', () => {
     await loginAs(page, '/maintenance-plans/p-1');
 
     await expect(page.locator('tr', { hasText: '1 號電梯' })).toContainText('每月 1 次');
-    await page.getByRole('button', { name: '+ 加入項目' }).click();
+    await page.getByRole('button', { name: '加入項目' }).click();
     const am = page.locator('.modal.show');
     await am.locator('label[for="ia-mode-category"]').click();
     await am.locator('#ia-cat').selectOption('3');
@@ -144,7 +144,7 @@ test.describe('maintenance and vendor documents', () => {
     await expect(row).toContainText('需區權會決議');
     await expect(row).toContainText('20 天後到期');
 
-    await page.getByRole('button', { name: '+ 新增合約' }).click();
+    await page.getByRole('button', { name: '新增合約' }).click();
     const m = page.locator('.modal.show');
     await m.getByLabel('合約名稱').fill('2027 消防合約');
     await m.getByLabel('開始日').fill('2027-01-01');

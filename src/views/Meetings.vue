@@ -22,7 +22,7 @@
                 </select>
               </div>
               <div class="col-md-8 mb-2 text-md-right">
-                <button v-if="$can('meeting:edit')" type="button" class="btn btn-sm btn-success" @click="formOpen = true">+ 新增會議</button>
+                <button v-if="$can('meeting:edit')" type="button" class="btn btn-sm btn-success" @click="formOpen = true">新增會議</button>
               </div>
             </form>
 
@@ -57,8 +57,8 @@
                     <td class="text-right">{{ m.presentCount ?? 0 }} / {{ m.attendeeCount ?? 0 }}</td>
                     <td class="text-right">{{ m.motionCount ?? 0 }}</td>
                     <td class="text-right text-nowrap">
-                      <router-link v-if="m.status === 'published' || m.status === 'in_progress'" :to="`/meetings/${m.meetingUid}/check-in`" class="btn btn-xs btn-primary mr-1">報到</router-link>
-                      <router-link :to="`/meetings/${m.meetingUid}`" class="btn btn-xs btn-default">明細</router-link>
+                      <router-link v-if="m.status === 'published' || m.status === 'in_progress'" :to="`/meetings/${m.meetingUid}/check-in`" class="btn btn-sm btn-primary mr-1">報到</router-link>
+                      <router-link :to="`/meetings/${m.meetingUid}`" class="btn btn-sm btn-default">明細</router-link>
                     </td>
                   </tr>
                 </tbody>

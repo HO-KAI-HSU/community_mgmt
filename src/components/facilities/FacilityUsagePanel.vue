@@ -42,7 +42,7 @@
           <label for="fu-keyword" class="small text-muted mb-1">戶別／聯絡人</label>
           <div class="input-group input-group-sm">
             <input id="fu-keyword" v-model.trim="keyword" type="search" class="form-control" />
-            <div class="input-group-append"><button type="submit" class="btn btn-default">查詢</button></div>
+            <div class="input-group-append"><button type="submit" class="btn btn-info">查詢</button></div>
           </div>
         </div>
         <div class="col mb-2 text-right">
@@ -87,9 +87,9 @@
                 <div v-if="overtimeText(r.overtimeMinutes)" class="small text-danger font-weight-bold">{{ overtimeText(r.overtimeMinutes) }}</div>
               </td>
               <td v-if="$can('facility:edit')" class="text-right text-nowrap">
-                <button v-if="r.status === 'checked_in'" type="button" class="btn btn-xs btn-primary" @click="checkout(r)">代為結束</button>
-                <button v-if="canUndoCheckout(r)" type="button" class="btn btn-xs btn-outline-secondary" @click="undoCheckout(r)">回到使用中</button>
-                <button v-if="r.status === 'no_show'" type="button" class="btn btn-xs btn-outline-secondary" @click="revertNoShow(r)">更正為已使用</button>
+                <button v-if="r.status === 'checked_in'" type="button" class="btn btn-sm btn-primary" @click="checkout(r)">代為結束</button>
+                <button v-if="canUndoCheckout(r)" type="button" class="btn btn-sm btn-default" @click="undoCheckout(r)">回到使用中</button>
+                <button v-if="r.status === 'no_show'" type="button" class="btn btn-sm btn-default" @click="revertNoShow(r)">更正為已使用</button>
               </td>
             </tr>
           </tbody>

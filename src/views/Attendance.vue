@@ -113,8 +113,8 @@
                       </td>
                       <td v-if="$can('attendance:edit')" class="text-right text-nowrap">
                         <template v-if="c.status === 'pending'">
-                          <button type="button" class="btn btn-xs btn-success mr-1" @click="approve(c)">核准</button>
-                          <button type="button" class="btn btn-xs btn-outline-danger" @click="openReject(c)">駁回…</button>
+                          <button type="button" class="btn btn-sm btn-success mr-1" @click="approve(c)">核准</button>
+                          <button type="button" class="btn btn-sm btn-outline-danger" @click="openReject(c)">駁回…</button>
                         </template>
                       </td>
                     </tr>

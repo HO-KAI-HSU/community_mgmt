@@ -120,10 +120,10 @@ test.describe('accounts and roles', () => {
     });
     await setup(page);
 
-    await page.getByRole('button', { name: '+ 指派後台身分' }).click();
+    await page.getByRole('button', { name: '指派後台身分' }).click();
     const modal = page.locator('.modal.show');
     await modal.getByLabel('搜尋 APP 帳號').fill('陳');
-    await modal.getByRole('button', { name: '搜尋' }).click();
+    await modal.getByRole('button', { name: '查詢' }).click();
     await modal.getByText('陳保全（chen_g）').click();
     await modal.getByLabel('後台角色').selectOption('3');
     await modal.getByRole('button', { name: '指派' }).click();
@@ -187,7 +187,7 @@ test.describe('accounts and roles', () => {
     await page.getByRole('tab', { name: '角色與權限' }).click();
     await page.getByRole('option', { name: /最高管理者/ }).click();
 
-    await page.getByRole('button', { name: '+ 新增角色' }).click();
+    await page.getByRole('button', { name: '新增角色' }).click();
     await page.locator('.modal.show').getByLabel('角色名稱').fill('清潔主管');
     await page.locator('.modal.show').getByRole('button', { name: '建立' }).click();
     await expect(page.locator('#role-name')).toHaveValue('清潔主管');

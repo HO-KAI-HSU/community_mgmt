@@ -20,8 +20,8 @@
           <span class="mr-3">反對 <strong>{{ tally.reject.households }}</strong> 戶（{{ pct(tally.reject.ratio, 4) }}）</span>
           <span class="text-muted mr-3">未表態 {{ attending.length - tally.approve.households - tally.reject.households }} 戶</span>
           <span class="ml-auto">
-            <button type="button" class="btn btn-xs btn-default mr-1" @click="setAll('approve')">全部贊成</button>
-            <button type="button" class="btn btn-xs btn-default" @click="setAll('')">全部清除</button>
+            <button type="button" class="btn btn-sm btn-default mr-1" @click="setAll('approve')">全部贊成</button>
+            <button type="button" class="btn btn-sm btn-default" @click="setAll('')">全部清除</button>
           </span>
         </div>
         <div class="vote-list border rounded">

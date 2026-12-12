@@ -46,7 +46,7 @@
                     <label for="fl-keyword" class="small text-muted mb-1">關鍵字</label>
                     <div class="input-group input-group-sm">
                       <input id="fl-keyword" v-model.trim="filters.keyword" type="search" class="form-control" placeholder="內容、戶別或 #編號" />
-                      <div class="input-group-append"><button type="submit" class="btn btn-default">搜尋</button></div>
+                      <div class="input-group-append"><button type="submit" class="btn btn-info">查詢</button></div>
                     </div>
                   </div>
                 </form>

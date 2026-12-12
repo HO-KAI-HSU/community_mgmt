@@ -30,7 +30,7 @@
           <div class="card">
             <div class="card-header d-flex align-items-center">
               <h3 class="card-title">合約</h3>
-              <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="openContract(null)">+ 新增合約</button>
+              <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="openContract(null)">新增合約</button>
             </div>
             <div class="card-body p-0">
               <table class="table table-sm mb-0">
@@ -47,8 +47,8 @@
                     <td :class="expiry(c.daysToExpire).className">{{ expiry(c.daysToExpire).text }}</td>
                     <td><a v-if="c.file" :href="resolve(c.file.url)" target="_blank" rel="noopener">{{ c.file.fileName }}</a></td>
                     <td v-if="canEdit" class="text-right text-nowrap">
-                      <button type="button" class="btn btn-xs btn-default mr-1" @click="openContract(c)">編輯</button>
-                      <button type="button" class="btn btn-xs btn-outline-danger" @click="removeContract(c)">刪除</button>
+                      <button type="button" class="btn btn-sm btn-default mr-1" @click="openContract(c)">編輯</button>
+                      <button type="button" class="btn btn-sm btn-outline-danger" @click="removeContract(c)">刪除</button>
                     </td>
                   </tr>
                 </tbody>
@@ -60,7 +60,7 @@
           <div class="card">
             <div class="card-header d-flex align-items-center">
               <h3 class="card-title">證照</h3>
-              <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="openLicense(null)">+ 新增證照</button>
+              <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="openLicense(null)">新增證照</button>
             </div>
             <div class="card-body p-0">
               <table class="table table-sm mb-0">
@@ -74,8 +74,8 @@
                     <td>{{ l.expiresOn || '—' }} <span :class="['small ml-1', expiry(l.daysToExpire).className]">{{ l.expiresOn ? expiry(l.daysToExpire).text : '' }}</span></td>
                     <td><a v-if="l.file" :href="resolve(l.file.url)" target="_blank" rel="noopener">{{ l.file.fileName }}</a></td>
                     <td v-if="canEdit" class="text-right text-nowrap">
-                      <button type="button" class="btn btn-xs btn-default mr-1" @click="openLicense(l)">編輯</button>
-                      <button type="button" class="btn btn-xs btn-outline-danger" @click="removeLicense(l)">刪除</button>
+                      <button type="button" class="btn btn-sm btn-default mr-1" @click="openLicense(l)">編輯</button>
+                      <button type="button" class="btn btn-sm btn-outline-danger" @click="removeLicense(l)">刪除</button>
                     </td>
                   </tr>
                 </tbody>

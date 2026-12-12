@@ -38,12 +38,12 @@
         <label for="al-keyword" class="small text-muted mb-1">關鍵字</label>
         <div class="input-group input-group-sm">
           <input id="al-keyword" v-model.trim="filters.keyword" type="search" class="form-control" placeholder="訊息、點位、設備、位置" />
-          <div class="input-group-append"><button type="submit" class="btn btn-default">搜尋</button></div>
+          <div class="input-group-append"><button type="submit" class="btn btn-info">查詢</button></div>
         </div>
       </div>
       <div class="col-12 mb-2 text-right">
         <button v-if="$can('alarm:export')" type="button" class="btn btn-sm btn-default mr-1" @click="exportList">匯出</button>
-        <button v-if="$can('alarm:edit')" type="button" class="btn btn-sm btn-success" @click="formOpen = true">+ 人工登錄</button>
+        <button v-if="$can('alarm:edit')" type="button" class="btn btn-sm btn-success" @click="formOpen = true">人工登錄</button>
       </div>
     </form>
 
@@ -82,10 +82,10 @@
             <td><span :class="['badge', statusBadge(a)]">{{ statusText(a) }}</span></td>
             <td class="text-right text-nowrap">
               <template v-if="$can('alarm:edit')">
-                <button v-if="canAcknowledge(a)" type="button" class="btn btn-xs btn-warning mr-1" :disabled="busy" @click="acknowledge(a)">確認</button>
-                <button v-if="canResolve(a)" type="button" class="btn btn-xs btn-success mr-1" @click="openDetail(a)">結案…</button>
+                <button v-if="canAcknowledge(a)" type="button" class="btn btn-sm btn-warning mr-1" :disabled="busy" @click="acknowledge(a)">確認</button>
+                <button v-if="canResolve(a)" type="button" class="btn btn-sm btn-success mr-1" @click="openDetail(a)">結案…</button>
               </template>
-              <button type="button" class="btn btn-xs btn-default" @click="openDetail(a)">查看</button>
+              <button type="button" class="btn btn-sm btn-default" @click="openDetail(a)">查看</button>
             </td>
           </tr>
         </tbody>

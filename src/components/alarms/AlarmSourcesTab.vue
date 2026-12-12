@@ -2,7 +2,7 @@
   <div>
     <div class="d-flex align-items-center mb-2">
       <p class="small text-muted mb-0">外部系統（例如 BA 中央監控）用金鑰 ID 與密鑰簽章後寫入告警。密鑰只在新增或重新產生時顯示一次。</p>
-      <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="edit(null)">+ 新增來源</button>
+      <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="edit(null)">新增來源</button>
     </div>
 
     <div v-if="listError" class="alert alert-danger py-2" role="alert">{{ listError }}</div>
@@ -43,8 +43,8 @@
             </td>
             <td class="text-nowrap">{{ fmt(s.secretRotatedAt) || '—' }}</td>
             <td v-if="canEdit" class="text-right text-nowrap">
-              <button type="button" class="btn btn-xs btn-default mr-1" @click="edit(s)">編輯</button>
-              <button type="button" class="btn btn-xs btn-outline-danger" @click="rotate(s)">重產金鑰</button>
+              <button type="button" class="btn btn-sm btn-default mr-1" @click="edit(s)">編輯</button>
+              <button type="button" class="btn btn-sm btn-outline-danger" @click="rotate(s)">重產金鑰</button>
             </td>
           </tr>
         </tbody>

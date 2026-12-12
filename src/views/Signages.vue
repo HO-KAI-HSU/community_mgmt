@@ -8,7 +8,7 @@
           <div class="card-body">
             <div class="d-flex align-items-center mb-2">
               <p class="small text-muted mb-0">看板用網址授權，不需要登入；網址外流時請「重產網址」，舊網址會立即失效。</p>
-              <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="edit(null)">+ 新增看板</button>
+              <button v-if="canEdit" type="button" class="btn btn-sm btn-success ml-auto" @click="edit(null)">新增看板</button>
             </div>
             <div v-if="error" class="alert alert-danger py-2" role="alert">{{ error }}</div>
 
@@ -38,11 +38,11 @@
                     </td>
                     <td><span :class="['badge', s.isActive ? 'badge-success' : 'badge-secondary']">{{ s.isActive ? '啟用' : '停用' }}</span></td>
                     <td class="text-right text-nowrap">
-                      <button type="button" class="btn btn-xs btn-default mr-1" @click="preview(s)">預覽</button>
+                      <button type="button" class="btn btn-sm btn-default mr-1" @click="preview(s)">預覽</button>
                       <template v-if="canEdit">
-                        <button type="button" class="btn btn-xs btn-default mr-1" @click="edit(s)">編輯</button>
-                        <button type="button" class="btn btn-xs btn-outline-danger mr-1" @click="rotate(s)">重產網址</button>
-                        <button type="button" class="btn btn-xs btn-outline-secondary" @click="toggle(s)">{{ s.isActive ? '停用' : '啟用' }}</button>
+                        <button type="button" class="btn btn-sm btn-default mr-1" @click="edit(s)">編輯</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger mr-1" @click="rotate(s)">重產網址</button>
+                        <button type="button" class="btn btn-sm btn-default" @click="toggle(s)">{{ s.isActive ? '停用' : '啟用' }}</button>
                       </template>
                     </td>
                   </tr>

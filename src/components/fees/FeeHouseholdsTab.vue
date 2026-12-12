@@ -16,7 +16,7 @@
         <label for="fh-keyword" class="small text-muted mb-1">戶別</label>
         <div class="input-group input-group-sm">
           <input id="fh-keyword" v-model.trim="filters.keyword" type="search" class="form-control" />
-          <div class="input-group-append"><button type="submit" class="btn btn-default">查詢</button></div>
+          <div class="input-group-append"><button type="submit" class="btn btn-info">查詢</button></div>
         </div>
       </div>
       <div class="col-md-2 mb-2">
@@ -63,7 +63,7 @@
               <span v-if="!h.items || !h.items.length" class="text-muted">—</span>
             </td>
             <td class="text-right font-weight-bold">{{ money(h.monthlyTotal) }}</td>
-            <td v-if="$can('fee:edit')" class="text-right"><button type="button" class="btn btn-xs btn-default" @click="edit(h)">設定</button></td>
+            <td v-if="$can('fee:edit')" class="text-right"><button type="button" class="btn btn-sm btn-default" @click="edit(h)">設定</button></td>
           </tr>
         </tbody>
       </table>
@@ -101,7 +101,7 @@
             </div>
             <div class="col-2"><button type="button" class="btn btn-sm btn-link text-danger" @click="form.items.splice(index, 1)">移除</button></div>
           </div>
-          <button type="button" class="btn btn-xs btn-outline-secondary" :disabled="!activeItems.length" @click="form.items.push({ itemId: '', quantity: 1 })">+ 加項目</button>
+          <button type="button" class="btn btn-sm btn-default" :disabled="!activeItems.length" @click="form.items.push({ itemId: '', quantity: 1 })">加項目</button>
           <div v-if="errors.items" class="invalid-feedback d-block">{{ errors.items }}</div>
         </div>
         <div class="form-group mb-0">

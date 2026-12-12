@@ -97,11 +97,11 @@
                       </div>
                       <div v-if="form.error" class="alert alert-danger py-2" role="alert">{{ form.error }}</div>
                       <template v-if="open">
-                        <label v-if="a.attendanceStatus === 'proxy'" :class="['btn btn-outline-primary mr-2 mb-1', { disabled: busy }]" :for="`ci-doc-up-${a.id}`">
+                        <label v-if="a.attendanceStatus === 'proxy'" :class="['btn btn-default mr-2 mb-1', { disabled: busy }]" :for="`ci-doc-up-${a.id}`">
                           {{ a.proxyDocument ? '重新上傳委託書' : '上傳委託書照片' }}
                         </label>
                         <input v-if="a.attendanceStatus === 'proxy'" :id="`ci-doc-up-${a.id}`" type="file" accept="image/*,.pdf,.heic" capture="environment" class="d-none" @change="uploadDocument(a, $event)" />
-                        <button type="button" class="btn btn-outline-secondary mr-2 mb-1" :disabled="busy" @click="checkOut(a)">簽退（離場）</button>
+                        <button type="button" class="btn btn-default mr-2 mb-1" :disabled="busy" @click="checkOut(a)">簽退（離場）</button>
                         <button type="button" class="btn btn-outline-danger mb-1" :disabled="busy" @click="reset(a)">取消報到</button>
                       </template>
                     </div>

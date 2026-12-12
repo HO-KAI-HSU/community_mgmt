@@ -115,7 +115,7 @@ test.describe('assets and vendors', () => {
     expect(loanBody).toEqual({ assetUid: 'as-2', householdUid: null, borrowerName: '王小美', borrowerPhone: null, quantity: 2, dueAt: '2099-10-29T10:00:00.000Z', note: null });
 
     // register an asset
-    await page.getByRole('button', { name: '+ 登記資產' }).click();
+    await page.getByRole('button', { name: '登記資產' }).click();
     modal = page.locator('.modal.show');
     await modal.getByLabel('財產編號').fill('E 0002');
     await modal.getByRole('button', { name: '登記' }).click();
@@ -278,7 +278,7 @@ test.describe('assets and vendors', () => {
 
   test('changing only ?tab= in the URL switches the tab (back/forward, links)', async ({ page }) => {
     await loginAs(page, '/community/assets');
-    await expect(page.getByRole('button', { name: '+ 登記資產' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '登記資產' })).toBeVisible();
     await page.goto('/#/community/assets?tab=loans');
     await expect(page.getByRole('columnheader', { name: '借出時間' })).toBeVisible();
     await page.goto('/#/community/assets?tab=lookups');
@@ -334,7 +334,7 @@ test.describe('assets and vendors', () => {
     await page.locator('#vd-category').selectOption('電梯');
     await expect.poll(() => queries[queries.length - 1]).toMatchObject({ serviceCategory: '電梯', page: '1' });
 
-    await page.getByRole('button', { name: '+ 新增廠商' }).click();
+    await page.getByRole('button', { name: '新增廠商' }).click();
     let modal = page.locator('.modal.show');
     await modal.getByLabel('廠商名稱').fill('宏昇消防');
     await modal.getByLabel('統一編號').fill('1234');

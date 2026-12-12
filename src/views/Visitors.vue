@@ -19,7 +19,7 @@
                 </a>
               </li>
             </ul>
-            <button v-if="$can('visitor:edit')" type="button" class="btn btn-sm btn-success ml-auto mr-2" @click="openForm(null)">+ 櫃台登記</button>
+            <button v-if="$can('visitor:edit')" type="button" class="btn btn-sm btn-success ml-auto mr-2" @click="openForm(null)">櫃台登記</button>
           </div>
           <div class="card-body">
             <form class="form-row align-items-end" @submit.prevent="search">
@@ -51,7 +51,7 @@
                 <label for="vs-keyword" class="small text-muted mb-1">關鍵字</label>
                 <div class="input-group input-group-sm">
                   <input id="vs-keyword" v-model.trim="filters.keyword" type="search" class="form-control" placeholder="姓名、電話、事由、門禁卡號" />
-                  <div class="input-group-append"><button type="submit" class="btn btn-default">搜尋</button></div>
+                  <div class="input-group-append"><button type="submit" class="btn btn-info">查詢</button></div>
                 </div>
               </div>
               <div class="col mb-2 text-right">
@@ -96,13 +96,13 @@
                     <td v-if="tab === 'history'"><span :class="['badge', statusBadges[v.status]]">{{ v.statusName || statusLabels[v.status] }}</span></td>
                     <td class="text-right text-nowrap">
                       <template v-if="$can('visitor:edit')">
-                        <button v-if="v.status === 'arrived'" type="button" class="btn btn-xs btn-primary mr-1" @click="leave(v)">離開</button>
-                        <button v-if="v.status === 'booked'" type="button" class="btn btn-xs btn-primary mr-1" @click="openForm(v, true)">抵達</button>
-                        <button v-if="v.status === 'booked'" type="button" class="btn btn-xs btn-outline-secondary mr-1" @click="cancel(v)">取消</button>
-                        <button v-if="canUndoLeave(v)" type="button" class="btn btn-xs btn-outline-secondary mr-1" @click="undoLeave(v)">還原在場</button>
-                        <button v-if="canEditVisitor(v)" type="button" class="btn btn-xs btn-default mr-1" @click="openForm(v)">修改</button>
+                        <button v-if="v.status === 'arrived'" type="button" class="btn btn-sm btn-primary mr-1" @click="leave(v)">離開</button>
+                        <button v-if="v.status === 'booked'" type="button" class="btn btn-sm btn-primary mr-1" @click="openForm(v, true)">抵達</button>
+                        <button v-if="v.status === 'booked'" type="button" class="btn btn-sm btn-default mr-1" @click="cancel(v)">取消</button>
+                        <button v-if="canUndoLeave(v)" type="button" class="btn btn-sm btn-default mr-1" @click="undoLeave(v)">還原在場</button>
+                        <button v-if="canEditVisitor(v)" type="button" class="btn btn-sm btn-default mr-1" @click="openForm(v)">修改</button>
                       </template>
-                      <button v-if="v.photo" type="button" class="btn btn-xs btn-default" title="照片" @click="openPhoto(v)"><i class="fas fa-image"></i><span class="sr-only">照片</span></button>
+                      <button v-if="v.photo" type="button" class="btn btn-sm btn-default" title="照片" @click="openPhoto(v)"><i class="fas fa-image"></i><span class="sr-only">照片</span></button>
                     </td>
                   </tr>
                 </tbody>

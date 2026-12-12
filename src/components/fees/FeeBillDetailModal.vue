@@ -41,7 +41,7 @@
               <div v-if="p.reversalOf" class="text-danger">沖銷：{{ p.reversalReason }}</div>
             </td>
             <td v-if="canEdit" class="text-right">
-              <button v-if="!p.reversed && !p.reversalOf && p.amount > 0" type="button" class="btn btn-xs btn-outline-danger" @click="reverse(p)">沖銷…</button>
+              <button v-if="!p.reversed && !p.reversalOf && p.amount > 0" type="button" class="btn btn-sm btn-outline-danger" @click="reverse(p)">沖銷…</button>
             </td>
           </tr>
         </tbody>
@@ -51,9 +51,9 @@
     <template #footer>
       <button type="button" class="btn btn-default mr-auto" @click="$emit('close')">關閉</button>
       <template v-if="bill && canEdit && bill.status !== 'void'">
-        <button v-if="canRecalc" type="button" class="btn btn-outline-secondary" @click="recalculate">重算</button>
+        <button v-if="canRecalc" type="button" class="btn btn-default" @click="recalculate">重算</button>
         <button v-if="!payments.length" type="button" class="btn btn-outline-danger" @click="voidBill">作廢…</button>
-        <button v-if="bill.balance > 0" type="button" class="btn btn-outline-primary" @click="remind">提醒</button>
+        <button v-if="bill.balance > 0" type="button" class="btn btn-default" @click="remind">提醒</button>
         <button v-if="bill.balance > 0" type="button" class="btn btn-primary" @click="$emit('pay', bill)">登錄繳費</button>
       </template>
     </template>

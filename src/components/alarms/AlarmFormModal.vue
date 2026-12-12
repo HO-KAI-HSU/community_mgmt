@@ -22,7 +22,7 @@
         <div class="input-group">
           <input id="af-point-keyword" v-model.trim="pointKeyword" type="text" class="form-control" placeholder="代碼、名稱、設備或位置" @keydown.enter.prevent="searchPoints" />
           <div class="input-group-append">
-            <button type="button" class="btn btn-default" @click="searchPoints">搜尋</button>
+            <button type="button" class="btn btn-info" @click="searchPoints">查詢</button>
           </div>
         </div>
         <select id="af-point" v-model="form.pointId" class="form-control mt-2" aria-label="選擇點位">

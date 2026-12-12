@@ -37,7 +37,7 @@
             <div class="input-group-append">
               <button
                 type="button"
-                class="btn btn-outline-secondary"
+                class="btn btn-default"
                 :aria-label="showPassword ? '隱藏密碼' : '顯示密碼'"
                 @click="showPassword = !showPassword"
               >

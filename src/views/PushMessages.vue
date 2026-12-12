@@ -24,7 +24,7 @@
                   <div class="input-group">
                     <input v-model.trim="householdKeyword" type="search" class="form-control" placeholder="搜尋戶別，例如 A-12F" aria-label="搜尋戶別" @keydown.enter.prevent="searchHouseholds" />
                     <div class="input-group-append">
-                      <button type="button" class="btn btn-outline-primary" @click="searchHouseholds">搜尋</button>
+                      <button type="button" class="btn btn-info" @click="searchHouseholds">查詢</button>
                     </div>
                   </div>
                   <select v-if="householdOptions.length" v-model="form.targetValue" class="form-control mt-2" aria-label="戶別" :class="{ 'is-invalid': errors.targetValue }">
@@ -99,7 +99,7 @@
                       {{ item.status === 'pending' ? '—' : `${item.deliveredCount} / ${item.failedCount}` }}
                       <span class="text-muted small">（{{ item.recipientCount }} 人）</span>
                     </td>
-                    <td class="text-right"><button type="button" class="btn btn-xs btn-default" @click="openDeliveries(item)">明細</button></td>
+                    <td class="text-right"><button type="button" class="btn btn-sm btn-default" @click="openDeliveries(item)">明細</button></td>
                   </tr>
                 </tbody>
               </table>

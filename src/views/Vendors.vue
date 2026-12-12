@@ -46,7 +46,7 @@
               <div class="col-md-5 mb-2 text-md-right">
                 <button type="submit" class="btn btn-sm btn-primary mr-1">查詢</button>
                 <button v-if="$can('vendor:export')" type="button" class="btn btn-sm btn-default mr-1" @click="exportList">匯出 Excel</button>
-                <button v-if="$can('vendor:edit')" type="button" class="btn btn-sm btn-success" @click="openForm(null)">+ 新增廠商</button>
+                <button v-if="$can('vendor:edit')" type="button" class="btn btn-sm btn-success" @click="openForm(null)">新增廠商</button>
               </div>
             </form>
 
@@ -81,7 +81,7 @@
                     <td class="text-nowrap">{{ v.phone || '—' }}</td>
                     <td class="text-right">{{ v.assetCount ?? 0 }}</td>
                     <td><span :class="['badge', v.status === 'inactive' ? 'badge-secondary' : 'badge-success']">{{ v.status === 'inactive' ? '停用' : '啟用' }}</span></td>
-                    <td v-if="$can('vendor:edit')" class="text-right"><button type="button" class="btn btn-xs btn-default" @click="openForm(v)">編輯</button></td>
+                    <td v-if="$can('vendor:edit')" class="text-right"><button type="button" class="btn btn-sm btn-default" @click="openForm(v)">編輯</button></td>
                   </tr>
                 </tbody>
               </table>

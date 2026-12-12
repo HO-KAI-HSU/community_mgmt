@@ -69,7 +69,7 @@
     <template #footer>
       <button type="button" class="btn btn-default mr-auto" @click="$emit('close')">關閉</button>
       <template v-if="alarm && canEdit">
-        <button type="button" class="btn btn-outline-secondary" :disabled="saving" @click="act('note')">新增備註</button>
+        <button type="button" class="btn btn-default" :disabled="saving" @click="act('note')">新增備註</button>
         <button v-if="canAcknowledge(alarm)" type="button" class="btn btn-warning" :disabled="saving" @click="act('acknowledge')">確認收到</button>
         <button v-if="canResolve(alarm)" type="button" class="btn btn-success" :disabled="saving" @click="act('resolve')">結案</button>
       </template>

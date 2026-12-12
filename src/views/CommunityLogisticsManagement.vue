@@ -42,7 +42,7 @@
                   <label for="lg-keyword" class="small text-muted mb-1">關鍵字</label>
                   <div class="input-group input-group-sm">
                     <input id="lg-keyword" v-model.trim="searchKeyword" type="search" class="form-control" placeholder="流水號、單號、物品、收件人、戶別" />
-                    <div class="input-group-append"><button type="submit" class="btn btn-default">查詢</button></div>
+                    <div class="input-group-append"><button type="submit" class="btn btn-info">查詢</button></div>
                   </div>
                 </div>
                 <div class="col mb-2 text-right">
@@ -106,12 +106,12 @@
                           <template v-if="isWaiting(item.rawStatus)">
                             <button type="button" class="btn btn-success btn-sm" @click="pickupLogistics(item)">簽收</button>
                             <button type="button" class="btn btn-warning btn-sm" @click="returnLogistics(item)">退件</button>
-                            <button type="button" class="btn btn-outline-primary btn-sm" @click="remind(item)">提醒</button>
+                            <button type="button" class="btn btn-default btn-sm" @click="remind(item)">提醒</button>
                           </template>
                           <template v-if="item.rawStatus === 'return-requested'">
-                            <button type="button" class="btn btn-outline-secondary btn-sm" @click="openReturnRegister(item)">登記退件資料</button>
+                            <button type="button" class="btn btn-default btn-sm" @click="openReturnRegister(item)">登記退件資料</button>
                             <button type="button" class="btn btn-dark btn-sm" @click="openReturned(item)">已退回物流</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm" @click="cancelReturn(item)">取消退件</button>
+                            <button type="button" class="btn btn-default btn-sm" @click="cancelReturn(item)">取消退件</button>
                           </template>
                           <button v-if="item.rawStatus !== 'returned'" type="button" class="btn btn-default btn-sm" @click="openLogisticsCrud('edit', item)">編輯</button>
                         </template>

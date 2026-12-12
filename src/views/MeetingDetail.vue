@@ -121,7 +121,7 @@
               <div v-if="opened.motions" v-show="tab === 'motions'">
                 <div class="d-flex justify-content-end mb-2">
                   <button v-if="$can('meeting:export') && motions.length" type="button" class="btn btn-sm btn-default mr-1" @click="exportMotions">匯出議案總表</button>
-                  <button v-if="canEdit && meeting.status !== 'closed'" type="button" class="btn btn-sm btn-success" @click="openMotion(null)">+ 新增議案</button>
+                  <button v-if="canEdit && meeting.status !== 'closed'" type="button" class="btn btn-sm btn-success" @click="openMotion(null)">新增議案</button>
                 </div>
                 <div v-if="motionError" class="alert alert-danger py-2" role="alert">{{ motionError }}</div>
                 <div class="table-responsive">
@@ -162,12 +162,12 @@
                         </td>
                         <td class="text-right text-nowrap">
                           <template v-if="canEdit && meeting.status === 'in_progress'">
-                            <button v-if="!voted(m)" type="button" class="btn btn-xs btn-primary mr-1" @click="openVote(m)">表決</button>
-                            <button v-else type="button" class="btn btn-xs btn-outline-secondary mr-1" @click="resetVote(m)">清除表決</button>
+                            <button v-if="!voted(m)" type="button" class="btn btn-sm btn-primary mr-1" @click="openVote(m)">表決</button>
+                            <button v-else type="button" class="btn btn-sm btn-default mr-1" @click="resetVote(m)">清除表決</button>
                           </template>
                           <template v-if="canEdit && meeting.status !== 'closed'">
-                            <button type="button" class="btn btn-xs btn-default mr-1" @click="openMotion(m)">編輯</button>
-                            <button v-if="!voted(m)" type="button" class="btn btn-xs btn-outline-danger" @click="removeMotion(m)">刪除</button>
+                            <button type="button" class="btn btn-sm btn-default mr-1" @click="openMotion(m)">編輯</button>
+                            <button v-if="!voted(m)" type="button" class="btn btn-sm btn-outline-danger" @click="removeMotion(m)">刪除</button>
                           </template>
                         </td>
                       </tr>
@@ -197,11 +197,11 @@
                     <template v-if="meeting.minutesAnnouncement">
                       <router-link :to="`/announcements/${meeting.minutesAnnouncement.announcementUid}`">{{ meeting.minutesAnnouncement.title }}</router-link>
                       <span v-if="meeting.minutesAnnouncement.startDate" class="small text-muted ml-1">{{ meeting.minutesAnnouncement.startDate }} 公告</span>
-                      <button v-if="canEdit && meeting.status === 'closed'" type="button" class="btn btn-xs btn-link text-danger" @click="unlinkMinutes">取消連結</button>
+                      <button v-if="canEdit && meeting.status === 'closed'" type="button" class="btn btn-sm btn-link text-danger" @click="unlinkMinutes">取消連結</button>
                     </template>
                     <template v-else-if="meeting.status === 'closed'">
                       <span :class="meeting.minutesOverdue ? 'text-danger' : 'text-muted'">尚未連結（期限 {{ meeting.minutesDueDate || '—' }}）</span>
-                      <button v-if="canEdit" type="button" class="btn btn-xs btn-primary ml-2" @click="minutesOpen = true">連結會議紀錄公告</button>
+                      <button v-if="canEdit" type="button" class="btn btn-sm btn-primary ml-2" @click="minutesOpen = true">連結會議紀錄公告</button>
                     </template>
                     <span v-else class="text-muted">會議結束後連結（應於會後 15 日內公告）</span>
                   </dd>

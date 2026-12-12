@@ -27,7 +27,7 @@
             <input id="ia-keyword" v-model.trim="assetFilter.keyword" type="search" class="form-control" placeholder="財編／名稱" @keydown.enter.prevent="searchAssets" />
           </div>
           <div class="form-group col-sm-3">
-            <button type="button" class="btn btn-outline-primary btn-block" @click="searchAssets">搜尋</button>
+            <button type="button" class="btn btn-info btn-block" @click="searchAssets">查詢</button>
           </div>
         </div>
         <div class="asset-pick-list mb-2">

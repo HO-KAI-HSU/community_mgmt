@@ -79,7 +79,7 @@ test.describe('households', () => {
     });
     await loginAs(page, '/households?uid=A-12-1');
 
-    await page.getByRole('button', { name: '+ 新增' }).click();
+    await page.getByRole('button', { name: '新增', exact: true }).click();
     const m = page.locator('.modal.show');
     await expect(m.getByLabel('持分分子')).toHaveValue('1'); // prefilled with what's left: 1/6
     await expect(m.getByLabel('持分分母')).toHaveValue('6');

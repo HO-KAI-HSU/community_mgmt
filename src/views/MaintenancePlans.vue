@@ -29,7 +29,7 @@
               <div class="col-md-4 mb-2 text-md-right">
                 <button type="submit" class="btn btn-sm btn-primary mr-1">查詢</button>
                 <button v-if="$can('maintenance:export')" type="button" class="btn btn-sm btn-default mr-1" @click="exportList">匯出 Excel</button>
-                <button v-if="$can('maintenance:edit')" type="button" class="btn btn-sm btn-success" @click="formOpen = true">+ 新增計畫</button>
+                <button v-if="$can('maintenance:edit')" type="button" class="btn btn-sm btn-success" @click="formOpen = true">新增計畫</button>
               </div>
             </form>
 

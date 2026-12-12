@@ -40,7 +40,7 @@
         <span class="d-block mb-1">照片（最多 3 張）</span>
         <div class="d-flex flex-wrap align-items-center">
           <img v-for="(p, i) in photos" :key="p.fileKey" :src="resolve(p.url)" :alt="`照片 ${i + 1}`" class="record-photo mr-2 mb-2" />
-          <button v-if="photos.length < 3" type="button" class="btn btn-sm btn-outline-primary mb-2" :disabled="uploading" @click="$refs.photos.click()">
+          <button v-if="photos.length < 3" type="button" class="btn btn-sm btn-default mb-2" :disabled="uploading" @click="$refs.photos.click()">
             <i :class="uploading ? 'fas fa-spinner fa-spin' : 'fas fa-camera'"></i> 上傳
           </button>
           <input ref="photos" type="file" class="d-none" multiple accept="image/jpeg,image/png,image/webp" @change="onPhotos" />
