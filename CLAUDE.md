@@ -1,6 +1,21 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository. `AGENTS.md` (Traditional Chinese, for Codex) carries the same rules; keep the two in step, and ask George before changing either.
+
+## Working with George and rotation
+
+- George is the user. Reply in Traditional Chinese: the result first, in plain words. Ask him before deciding scope, anything outward-facing, or anything hard to undo.
+- Since 2026-12-13 Claude and Codex take turns on this repo. Read the top entries of `docs/handoff/worklog.md` when starting. Before stopping, add an entry at the top: date (Taiwan time), who, what was done (commits), test results, messages for the backend, unfinished work, and what waits for George. Don't leave work uncommitted.
+- Report honestly: failed tests with their output, skipped steps, and say "mocked only" when nothing ran against the live backend.
+- `git push` is blocked for the agent: George runs `! git push` in this window. Then check that `origin/feature/admin-auth-f0` matches local and report the commit.
+
+## Never do
+
+- Print, hard-code or commit secrets. The `backoffice_admin` password comes from George and is used only through the `CM_PW` env var in local test scripts; never change it.
+- Edit the backend repo, or commit/push the backend, iOS or Android repos.
+- Fake features in the UI (hard-coded stats, buttons or filters that do nothing). New screens use the real API or wait for it.
+- Add new `alert()` calls; show messages in the page or dialog (guidelines §1.7).
+- On the live backend: push to `all`, publish owners' meetings, bill or notify households other than TEST- (notifying tests only TEST-A-101; fee generation always with `householdUid` and `notify: false`), rotate the 「BA 系統（測試）」 alarm secret, or unbind APP accounts the mobile team uses. Test data is ZZF-prefixed names and TEST- households.
 
 ## Overview
 
@@ -33,7 +48,7 @@ pwsh tests/logistics-api-scenarios.ps1                       # curl-based scenar
 
 There is no linter configured.
 
-Port/HTTPS caveats: `package.json` serves with `--https --port 8081`, while `vue.config.js` sets `https: false` (CLI flags win). Playwright uses `baseURL: https://localhost:8081` and the Chrome channel. `auth`, `accounts`, `system`, `community`, `existing-a4`, `assets`, `maintenance`, `org`, `households`, `meetings`, `alarms`, `visitors-feedback`, `logistics-facility`, `fees`, `kpi-signage` and `upload` specs mock the API with `page.route`. All but `upload` replace `config.js` to turn login on (`upload` doesn't log in, so it fails now that login is required), and register a catch-all for `http://localhost:5168/**` in `beforeEach` so no request reaches the real backend. Playwright runs the most recently registered route first, so the catch-all must be registered before a test's own mocks. `logistics-ui-real.spec.js` and `logistics-api-scenarios.ps1` still hardcode the old backend `https://localhost:7171`.
+Port/HTTPS caveats: `package.json` serves with `--https --port 8081`, while `vue.config.js` sets `https: false` (CLI flags win). Playwright uses `baseURL: https://localhost:8081` and the Chrome channel. `auth`, `accounts`, `system`, `community`, `existing-a4`, `assets`, `maintenance`, `org`, `households`, `meetings`, `alarms`, `visitors-feedback`, `logistics-facility`, `fees`, `kpi-signage` and `upload` specs mock the API with `page.route`. All but `upload` replace `config.js` to turn login on (`upload` doesn't log in, so it fails now that login is required), and register a catch-all for `http://localhost:5168/**` in `beforeEach` so no request reaches the real backend. Playwright runs the most recently registered route first, so the catch-all must be registered before a test's own mocks. `logistics-ui-real.spec.js` and `logistics-api-scenarios.ps1` still hardcode the old backend `https://localhost:7171` (should be `http://localhost:5168` with login). Those 4 tests (2 in `upload`, 2 in `logistics-ui-real`) are the known failures; fixing them waits for George. The dev server doesn't proxy the API: the browser calls `config.host` directly. AdminLTE hides custom checkbox inputs, so tests click `label[for=…]` instead of `check()`. Claude Code often stops the background `npm run serve` when memory is low; ask George before restarting it.
 
 ## Public web (`public-web/`)
 
@@ -45,7 +60,7 @@ The API host is **not** set via env vars. `public/config.js` defines a global `c
 
 `previewAuth` is `false`: log in with a back-office account (`backoffice_admin` is the dev super admin; get the password from the user, never commit it). `true` skips login on localhost and grants every permission for UI-only work, but every API call then fails with 401, because since 2026-11-08 the backend (`AdminApi:LegacyMode=false`) requires login everywhere.
 
-The backend is a separate repo (`C:/Users/George/source/repos/communitymgmt`, owned by the "community service partner" Claude session). The admin API contract is `docs/smart-building/06-admin-api-stage-a.md` there; page layouts are in `04-wireframes-admin-web.md`.
+The backend is a separate repo (`C:/Users/George/source/repos/communitymgmt`, GitHub `community_mgmt_api`, branch `feature/app-api`). Until 2026-12-12 it was owned by the "community service partner" Claude session; since 2026-12-13 it is handled by Codex, and backend messages are pasted in by George (agents can't message each other, so write questions for the backend in the worklog entry for George to relay). Read that repo but never edit it. The specs there are the only source of truth: `docs/smart-building/06-admin-api-stage-a.md` (stage A), `08`–`15`, `17`, `18`, `20` (FCM push); page layouts are in `04-wireframes-admin-web.md`. Each endpoint's 狀態 is 設計 (being built) or 完成 (usable). Review a new spec from the frontend side before building, and build only after George approves.
 
 ## Architecture
 
@@ -75,5 +90,6 @@ The backend is a separate repo (`C:/Users/George/source/repos/communitymgmt`, ow
 - **Fees** (stage C-3, spec `17-api-fees.md`; bookkeeping only, no payment gateway): `views/Fees.vue` (tabs 帳單 / 欠費 / 收款紀錄 / 各戶設定 / 費率與項目, follows `?tab=`); tabs and dialogs are in `components/fees/`. Amounts are whole NT$; 坪 = ㎡ × 0.3025. `FeeGenerateModal` always runs `generate` with `dryRun: true` first; a 409 with details lists households that can't be billed, and the preview is retried with `allowMissing`. `FeePaymentModal` pays one bill or, from 欠費, a household's oldest bills first (one receipt); a blank receipt number is auto-numbered by the API. Payments are never deleted: 沖銷 writes a negative record. A household's fixed amount is null (by area), 0 (exempt) or an amount, and `items` replaces the whole list. **Generating bills, payments and reminders notify residents**: on the live backend always pass `householdUid` of a TEST- household and `notify: false`.
 - **KPI, signage, patrol reports, retention** (stage C-4, spec `18-api-kpi-signage-retention.md`): `views/KpiDashboard.vue` (`/reports/kpi`, `report:view`) shows 8 stat tiles (`components/kpi/KpiCard.vue`). Each tile has a change vs the previous period, colored by `betterWhen` with an arrow and text, and a 12-month sparkline with a hover readout. A trend table is the non-chart view. `views/Signages.vue` and `views/RetentionPolicies.vue` sit under 系統 (`account:*`). The signage URL is returned only on create and rotate-code. `components/signage/SignageDisplay.vue` renders signage content for the admin preview and for the public `/s/{code}` page. `components/patrol/PatrolReportsPanel.vue` (巡邏紀錄 task completion / 打卡明細 / 問題回報) is on the patrol page. `views/PatrolQrSheet.vue` prints 6 QR codes per A4 page from `qrContent`.
 - **Push messages** really notify residents' APP. When testing against the live backend, send only to a single household or a test building, never `all`.
+- **UI guidelines**: `docs/admin-ui-guidelines.md` (header, tabs, filter row, tables, badges, dialogs, messages, dates). Buttons follow §1.9, based on the legacy pages since 2026-12-12: always `btn-sm` (never `btn-xs`), no 「+」 in labels, create `btn-success`, secondary `btn-default` (no `btn-outline-secondary`/`-primary`), danger `btn-outline-danger`, keyword search `btn-info` 「查詢」; table-row button spacing lives in `backend.css`. `AppModal` dialogs scroll their body and keep the footer on screen; `tests/playwright/layout-audit.spec.js` checks every reachable dialog at 1366×768, 1920×1080 and 125% zoom. Reports are in `docs/reports/`, before/after screenshots in `docs/screens/`. The legacy pages (facilities, patrol, rules, points, lower half of home) still have mock stat cards, dead buttons, `CrudDesignPanel` inline forms and `alert()`; changing them (Step 2) waits for George.
 - **Pure helpers** live in `src/utils/` as CommonJS (`module.exports`) so plain-node tests can `require` them. Put testable logic there.
 - AdminLTE CSS exists in both `public/css` and `src/assets/css`; project-specific styles are `src/assets/css/backend.css` and `community-admin.css`.
